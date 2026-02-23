@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Report Breakdown - Twende Transport{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+
+            <div class="card border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-exclamation-triangle"></i> Report Vehicle Breakdown
+                    </h4>
+                </div>
+
+                <div class="card-body">
+
+                    <div class="alert alert-warning">
+                        <i class="bi bi-info-circle"></i>
+                        <strong>Emergency?</strong> Call support: +254700000000
+                    </div>
+
+                    <form method="POST" action="{{ url_for('maintenance.report_breakdown') }}">
+
+                        <!-- VEHICLE -->
+                        <div class="mb-3">
+                            <label class="form-label">Vehicle*</label>
+                            <select name="vehicle_id" class="form-select" required>
+                                <option value="">Select Vehicle</option>
+
+                                {% for vehicle in vehicles %}
+                                <option value="{{ vehicle._id }}">
+                                    {{ vehicle.registration_number }} - {{ vehicle.make }} {{ vehicle.model }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- LOCATION -->
+                        <div class="mb-3">
+                            <label class="form-label">Current Location*</label>
+                            <input type="text"
+                                   name="location"
+                                   class="form-control"
+                                   placeholder="Enter your current location"
+                                   required>
+                        </div>
+
+                        <!-- DESCRIPTION -->
+                        <div class="mb-3">
+                            <label class="form-label">Problem Description*</label>
+                            <textarea name="description"
+                                      class="form-control"
+                                      rows="4"
+                                      placeholder="Describe the problem in detail..."
+                                      required></textarea>
+                        </div>
+
+                        <!-- SEVERITY -->
+                        <div class="mb-3">
+                            <label class="form-label">Severity*</label>
+                            <select name="severity" class="form-select" required>
+                                <option value="low">Low - Can drive slowly</option>
+                                <option value="medium" selected>Medium - Needs attention soon</option>
+                                <option value="high">High - Cannot move vehicle</option>
+                            </select>
+                        </div>
+
+                        <!-- ACTIONS -->
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-danger">
+                                <i class="bi bi-exclamation-triangle"></i> Report Breakdown
+                            </button>
+
+                            <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">
+                                <i class="bi bi-x"></i> Cancel
+                            </a>
+                        </div>
+
+                    </form>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

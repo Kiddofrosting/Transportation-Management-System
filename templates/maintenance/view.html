@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% block title %}Maintenance Record - Twende Transport{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+
+    <!-- HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold">Maintenance Record</h2>
+            <p class="text-muted mb-0">
+                {{ vehicle.registration_number }} - {{ vehicle.make }} {{ vehicle.model }}
+            </p>
+        </div>
+
+        <span class="badge bg-{{ 'success' if maintenance_record.status == 'completed' else 'warning' }} fs-6">
+            {{ maintenance_record.status|title }}
+        </span>
+    </div>
+
+    <div class="row">
+
+        <!-- LEFT SIDE -->
+        <div class="col-md-6">
+
+            <!-- DETAILS CARD -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Maintenance Details</h5>
+                </div>
+
+                <div class="card-body">
+                    <table class="table table-borderless">
+
+                        <tr>
+                            <td class="text-muted">Type</td>
+                            <td>
+                                <span class="badge bg-secondary">
+                                    {{ maintenance_record.maintenance_type|title }}
+                                </span>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td class="text-muted">Scheduled Date</td>
+                            <td>{{ maintenance_record.scheduled_date.strftime('%Y-%m-%d') }}</td>
+                        </tr>
+
+                        <tr>
+                            <td class="text-muted">Description</td>
+                            <td>{{ maintenance_record.description }}</td>
+                        </tr>
+
+                        <tr>
+                            <td class="text-muted">Estimated Cost</td>
+                            <td>KES {{ maintenance_record.estimated_cost }}</td>
+                        </tr>
+
+                        {% if maintenance_record.status == 'completed' %}
+                        <tr>
+                            <td class="text-muted">Actual Cost</td>
+                            <td><strong>KES {{ maintenance_record.get('actual_cost', 0) }}</strong></td>
+                        </tr>
+
+                        <tr>
+                            <td class="text-muted">Completed Date</td>
+                            <td>
+                                {{ maintenance_record.completed_date.strftime('%Y-%m-%d')
+                                   if maintenance_record.get('completed_date') else 'N/A' }}
+                            </td>
+                        </tr>
+                        {% endif %}
+                    </table>
+                </div>
+            </div>
+
+            <!-- ACTION BUTTONS -->
+            {% if current_user.role in ['admin', 'manager'] and maintenance_record.status == 'scheduled' %}
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-gear"></i> Actions</h5>
+                </div>
+                <div class="card-body">
+                    <button class="btn btn-success w-100 mb-2" onclick="completeMaintenance()">
+                        <i class="bi bi-check-circle"></i> Mark as Completed
+                    </button>
+
+                    <button class="btn btn-danger w-100" onclick="cancelMaintenance()">
+                        <i class="bi bi-x-circle"></i> Cancel
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- RIGHT SIDE -->
+        <div class="col-md-6">
+
+            {% if maintenance_record.get('completion_notes') %}
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-sticky"></i> Completion Notes</h5>
+                </div>
+                <div class="card-body">
+                    <p>{{ maintenance_record.completion_notes }}</p>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if maintenance_record.get('parts_replaced') %}
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-gear-fill"></i> Parts Replaced</h5>
+                </div>
+                <div class="card-body">
+                    <ul>
+                        {% for part in maintenance_record.parts_replaced %}
+                        <li>{{ part }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+    </div>
+</div>
+
+<!-- COMPLETE MAINTENANCE MODAL -->
+<div class="modal fade" id="completeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title">Complete Maintenance</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <div class="mb-3">
+                    <label class="form-label">Actual Cost*</label>
+                    <input type="number" id="actualCost" class="form-control" step="0.01" required>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Completion Notes</label>
+                    <textarea id="completionNotes" class="form-control" rows="3"></textarea>
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    Cancel
+                </button>
+
+                <button type="button" class="btn btn-success" onclick="confirmComplete()">
+                    Complete
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function completeMaintenance() {
+        new bootstrap.Modal(document.getElementById('completeModal')).show();
+    }
+
+    function confirmComplete() {
+        const cost = document.getElementById('actualCost').value;
+        const notes = document.getElementById('completionNotes').value;
+
+        fetch('{{ url_for("maintenance.complete", maintenance_id=maintenance_record._id) }}', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                actual_cost: parseFloat(cost),
+                notes: notes
+            })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            }
+        });
+    }
+
+    function cancelMaintenance() {
+        const reason = prompt('Reason for cancellation:');
+        if (!reason) return;
+
+        fetch('{{ url_for("maintenance.cancel", maintenance_id=maintenance_record._id) }}', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({reason: reason})
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            }
+        });
+    }
+</script>
+{% endblock %}

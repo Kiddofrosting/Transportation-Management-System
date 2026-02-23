@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Vehicles - Twende Transport{% endblock %}
+{% block content %}
+<div class="container-fluid">
+
+    <!-- HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold"><i class="bi bi-truck"></i> Vehicles</h2>
+        <a href="{{ url_for('vehicles.add') }}" class="btn btn-primary">
+            <i class="bi bi-plus"></i> Add Vehicle
+        </a>
+    </div>
+
+    <!-- FILTERS -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="GET" class="row g-3 align-items-end">
+
+                <!-- Status Filter -->
+                <div class="col-md-3">
+                    <label class="form-label">Status</label>
+                    <select name="status" class="form-select">
+                        <option value="" {% if not status_filter %}selected{% endif %}>All Status</option>
+                        <option value="available"   {% if status_filter=='available' %}selected{% endif %}>Available</option>
+                        <option value="in_use"      {% if status_filter=='in_use' %}selected{% endif %}>In Use</option>
+                        <option value="maintenance" {% if status_filter=='maintenance' %}selected{% endif %}>Maintenance</option>
+                    </select>
+                </div>
+
+                <!-- Category Filter -->
+                <div class="col-md-3">
+                    <label class="form-label">Category</label>
+                    <select name="category" class="form-select">
+                        <option value="" {% if not category_filter %}selected{% endif %}>All Categories</option>
+                        <option value="truck" {% if category_filter=='truck' %}selected{% endif %}>Truck</option>
+                        <option value="van"   {% if category_filter=='van' %}selected{% endif %}>Van</option>
+                        <option value="bus"   {% if category_filter=='bus' %}selected{% endif %}>Bus</option>
+                        <option value="bike"  {% if category_filter=='bike' %}selected{% endif %}>Bike</option>
+                    </select>
+                </div>
+
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary w-100">Filter</button>
+                    <a href="{{ url_for('vehicles.index') }}" class="btn btn-secondary w-100">Clear</a>
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+    <!-- VEHICLES GRID -->
+    <div class="row">
+        {% for vehicle in vehicles %}
+        <div class="col-md-6 col-lg-4 mb-4">
+
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h5 class="fw-bold">{{ vehicle.make }} {{ vehicle.model }}</h5>
+
+                        <!-- STATUS BADGE -->
+                        <span class="badge bg-
+                            {% if vehicle.status == 'available' %}success
+                            {% elif vehicle.status == 'in_use' %}warning
+                            {% else %}danger{% endif %}
+                        ">
+                            {{ vehicle.status|title }}
+                        </span>
+                    </div>
+
+                    <!-- DETAILS -->
+                    <p class="text-muted mb-2">
+                        <i class="bi bi-credit-card"></i> {{ vehicle.registration_number }}
+                    </p>
+
+                    <p class="text-muted mb-2">
+                        <i class="bi bi-tag"></i> {{ vehicle.category|title }}
+                    </p>
+
+                    <p class="text-muted mb-3">
+                        <i class="bi bi-speedometer2"></i> {{ vehicle.mileage|int }} km
+                    </p>
+
+                    <!-- SERVICE ALERT -->
+                    {% if vehicle.get('service_alert') %}
+                    <div class="alert alert-warning py-2 small mb-3">
+                        <i class="bi bi-exclamation-triangle"></i> {{ vehicle.service_alert }}
+                    </div>
+                    {% endif %}
+
+                    <!-- VEHICLE ID SAFE RESOLUTION -->
+                    {% set vehicle_id = vehicle.get('_id') %}
+
+                    {% if vehicle_id %}
+                    <a href="{{ url_for('vehicles.view', vehicle_id=vehicle_id|string) }}"
+                       class="btn btn-outline-primary btn-sm w-100">
+                        <i class="bi bi-eye"></i> View Details
+                    </a>
+                    {% else %}
+                    <button class="btn btn-outline-secondary btn-sm w-100" disabled>
+                        <i class="bi bi-eye-slash"></i> No ID
+                    </button>
+                    {% endif %}
+
+                </div>
+            </div>
+
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- PAGINATION -->
+    {% if total_pages > 1 %}
+    <nav>
+        <ul class="pagination justify-content-center">
+
+            <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                <a class="page-link"
+                   href="?page={{ page - 1 }}&status={{ status_filter }}&category={{ category_filter }}">
+                   Previous
+                </a>
+            </li>
+
+            {% for p in range(1, total_pages + 1) %}
+            <li class="page-item {% if p == page %}active{% endif %}">
+                <a class="page-link"
+                   href="?page={{ p }}&status={{ status_filter }}&category={{ category_filter }}">
+                   {{ p }}
+                </a>
+            </li>
+            {% endfor %}
+
+            <li class="page-item {% if page == total_pages %}disabled{% endif %}">
+                <a class="page-link"
+                   href="?page={{ page + 1 }}&status={{ status_filter }}&category={{ category_filter }}">
+                   Next
+                </a>
+            </li>
+
+        </ul>
+    </nav>
+    {% endif %}
+
+</div>
+{% endblock %}

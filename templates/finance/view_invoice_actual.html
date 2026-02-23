@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}Invoice #{{ invoice.invoice_number }} - Twende Transport{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold">
+            <i class="bi bi-file-text"></i> Invoice #{{ invoice.invoice_number }}
+        </h2>
+
+        <div>
+            <a href="{{ url_for('finance.invoices') }}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Back
+            </a>
+            
+            {% if invoice.status == 'pending' %}
+            <button class="btn btn-success" onclick="payInvoice()">
+                <i class="bi bi-credit-card"></i> Pay Invoice
+            </button>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Invoice Card -->
+    <div class="card">
+        <div class="card-body p-4">
+            
+            <!-- Header -->
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <h4 class="fw-bold">Twende Transport</h4>
+                    <p class="text-muted mb-1">Transport Management Services</p>
+                    <p class="text-muted mb-1">Phone: +254700000000</p>
+                </div>
+                
+                <div class="col-md-6 text-end">
+                    <h5 class="fw-bold">INVOICE</h5>
+                    <p class="mb-1"><strong>Invoice #:</strong> {{ invoice.invoice_number }}</p>
+                    <p class="mb-1">
+                        <strong>Date:</strong> 
+                        {{ invoice.created_at.strftime('%Y-%m-%d') if invoice.created_at else 'N/A' }}
+                    </p>
+                    <p class="mb-1">
+                        <strong>Due Date:</strong> 
+                        {{ invoice.due_date.strftime('%Y-%m-%d') if invoice.due_date else 'N/A' }}
+                    </p>
+                    <span class="badge bg-{{ 'success' if invoice.status == 'paid' else 'warning' }} mt-2">
+                        {{ invoice.status|title }}
+                    </span>
+                </div>
+            </div>
+
+            <hr>
+
+            <!-- Customer Info -->
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <h6 class="fw-bold">Bill To:</h6>
+                    <p class="mb-1">{{ customer.full_name if customer else 'N/A' }}</p>
+                    <p class="mb-1">{{ customer.email if customer else 'N/A' }}</p>
+                    <p class="mb-1">{{ customer.phone if customer else 'N/A' }}</p>
+                </div>
+            </div>
+
+            <!-- Items Table -->
+            <div class="table-responsive mb-4">
+                <table class="table table-bordered">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Description</th>
+                            <th>Tracking Number</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in invoice.items %}
+                        <tr>
+                            <td>{{ item.description or 'Parcel Service' }}</td>
+                            <td>{{ item.tracking_number }}</td>
+                            <td class="text-end">
+                                KES {{ "{:,.2f}".format(item.amount or 0) }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Totals -->
+            <div class="row">
+                <div class="col-md-6 offset-md-6">
+                    <table class="table table-borderless">
+                        <tr>
+                            <td class="text-end"><strong>Subtotal:</strong></td>
+                            <td class="text-end">
+                                KES {{ "{:,.2f}".format(invoice.subtotal or 0) }}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="text-end"><strong>Tax (16%):</strong></td>
+                            <td class="text-end">
+                                KES {{ "{:,.2f}".format(invoice.tax or 0) }}
+                            </td>
+                        </tr>
+                        <tr class="border-top">
+                            <td class="text-end"><h5 class="fw-bold">Total:</h5></td>
+                            <td class="text-end">
+                                <h5 class="fw-bold">
+                                    KES {{ "{:,.2f}".format(invoice.total or 0) }}
+                                </h5>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Payment Info (if paid) -->
+            {% if invoice.status == 'paid' %}
+            <div class="alert alert-success mt-4">
+                <i class="bi bi-check-circle"></i>
+                <strong>Paid</strong> on 
+                {{ invoice.paid_at.strftime('%Y-%m-%d %H:%M') if invoice.paid_at else 'N/A' }}
+                {% if invoice.payment_reference %}
+                (Ref: {{ invoice.payment_reference }})
+                {% endif %}
+            </div>
+            {% endif %}
+
+        </div>
+    </div>
+
+</div>
+
+<!-- Payment Modal -->
+<div class="modal fade" id="paymentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Pay Invoice</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <h4 class="text-center mb-4">
+                    Amount: KES {{ "{:,.2f}".format(invoice.total or 0) }}
+                </h4>
+                
+                <div class="mb-3">
+                    <label class="form-label">Payment Method*</label>
+                    <select class="form-select" id="paymentMethod">
+                        <option value="mpesa">M-Pesa</option>
+                        <option value="cash">Cash</option>
+                        <option value="bank">Bank Transfer</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Transaction Reference</label>
+                    <input type="text" class="form-control" id="transactionRef"
+                           placeholder="Optional reference number">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success" onclick="confirmPayment()">
+                    <i class="bi bi-check-circle"></i> Confirm Payment
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function payInvoice() {
+        const modal = new bootstrap.Modal(document.getElementById('paymentModal'));
+        modal.show();
+    }
+
+    function confirmPayment() {
+        const method = document.getElementById('paymentMethod').value;
+        const ref = document.getElementById('transactionRef').value;
+
+        fetch('{{ url_for("finance.pay_invoice", invoice_id=invoice._id) }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                payment_method: method,
+                transaction_ref: ref || null
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Payment recorded successfully!');
+                location.reload();
+            } else {
+                alert('Error: ' + (data.error || 'Payment failed'));
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Failed to process payment');
+        });
+    }
+</script>
+{% endblock %}

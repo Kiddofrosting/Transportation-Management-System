@@ -1,0 +1,366 @@
+{% extends "base.html" %}
+{% block title %}Trip {{ trip.trip_id }} - Twende Transport{% endblock %}
+{% block content %}
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold">Trip {{ trip.trip_id }}</h2>
+            <p class="text-muted mb-0">{{ trip.origin }} → {{ trip.destination }}</p>
+        </div>
+
+        <div>
+            <span class="badge bg-{{ 'success' if trip.status == 'completed' else 'primary' if trip.status == 'in_progress' else 'secondary' }} fs-6">
+                {{ trip.status|title }}
+            </span>
+        </div>
+    </div>
+
+
+    <div class="row">
+
+        <!-- LEFT PANEL -->
+        <div class="col-md-4">
+
+            <!-- Trip Information -->
+            <div class="card mb-4 shadow-sm">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Trip Information</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-borderless">
+                        <tr><td class="text-muted">Vehicle</td><td>{{ vehicle.registration_number }}</td></tr>
+                        <tr><td class="text-muted">Driver</td><td>{{ driver.full_name }}</td></tr>
+                        <tr><td class="text-muted">Distance</td><td>{{ trip.distance }} km</td></tr>
+
+                        <tr>
+                            <td class="text-muted">Scheduled Start</td>
+                            <td>{{ trip.scheduled_start.strftime('%Y-%m-%d %H:%M') }}</td>
+                        </tr>
+
+                        {% if trip.actual_start %}
+                        <tr>
+                            <td class="text-muted">Actual Start</td>
+                            <td>{{ trip.actual_start.strftime('%Y-%m-%d %H:%M') }}</td>
+                        </tr>
+                        {% endif %}
+
+                        {% if trip.actual_end %}
+                        <tr>
+                            <td class="text-muted">Actual End</td>
+                            <td>{{ trip.actual_end.strftime('%Y-%m-%d %H:%M') }}</td>
+                        </tr>
+                        {% endif %}
+
+                    </table>
+                </div>
+            </div>
+
+
+            <!-- Driver Actions -->
+            {% if current_user.role == 'driver' and trip.driver_id == current_user._id %}
+            <div class="card shadow-sm">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0"><i class="bi bi-gear"></i> Actions</h5>
+                </div>
+
+                <div class="card-body">
+
+                    {% if trip.status == 'scheduled' %}
+                    <button class="btn btn-success w-100 mb-2" onclick="openStartTripModal()">
+                        <i class="bi bi-play-circle"></i> Start Trip
+                    </button>
+
+                    {% elif trip.status == 'in_progress' %}
+                    <button class="btn btn-danger w-100" onclick="openEndTripModal()">
+                        <i class="bi bi-stop-circle"></i> End Trip
+                    </button>
+
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+
+            <!-- Manager actions -->
+            {% if current_user.role in ['admin', 'manager'] and trip.status == 'scheduled' %}
+            <div class="card shadow-sm mt-4">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0"><i class="bi bi-gear"></i> Management</h5>
+                </div>
+                <div class="card-body">
+                    <button class="btn btn-warning w-100" onclick="cancelTrip()">
+                        <i class="bi bi-x-circle"></i> Cancel Trip
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+
+
+
+        <!-- RIGHT PANEL: Parcels + Notes -->
+        <div class="col-md-8">
+
+            <!-- Parcels -->
+            <div class="card mb-4 shadow-sm">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0"><i class="bi bi-box-seam"></i> Parcels ({{ parcels|length }})</h5>
+                </div>
+                <div class="card-body">
+
+                    {% if parcels %}
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Tracking #</th>
+                                    <th>Description</th>
+                                    <th>Weight</th>
+                                    <th>Receiver</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {% for parcel in parcels %}
+                                <tr>
+                                    <td><a href="{{ url_for('parcels.view', parcel_id=parcel._id) }}">{{ parcel.tracking_number }}</a></td>
+                                    <td>{{ parcel.description[:40] }}</td>
+                                    <td>{{ parcel.weight }} kg</td>
+                                    <td>{{ parcel.receiver_name }}</td>
+                                    <td><span class="badge bg-info">{{ parcel.status|title }}</span></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+
+                        </table>
+                    </div>
+
+                    {% else %}
+                    <p class="text-muted text-center">No parcels assigned to this trip</p>
+                    {% endif %}
+                </div>
+            </div>
+
+
+            <!-- Notes -->
+            {% if trip.notes %}
+            <div class="card shadow-sm">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0"><i class="bi bi-sticky"></i> Notes</h5>
+                </div>
+
+                <div class="card-body">
+                    <p>{{ trip.notes }}</p>
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+
+    </div>
+</div>
+
+
+<!-- START TRIP MODAL -->
+<div class="modal fade" id="startTripModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title">Start Trip</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <div class="mb-3">
+                    <label class="form-label">Starting Mileage (km)*</label>
+                    <input type="number" id="startMileage" class="form-control" required>
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-success" onclick="confirmStartTrip()">Start</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+<!-- END TRIP MODAL — ADVANCED FINANCE -->
+<div class="modal fade" id="endTripModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title">End Trip — Finance Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+
+            <div class="modal-body">
+
+                <div class="row">
+
+                    <div class="col-md-6">
+
+                        <h6 class="fw-bold mb-3">Mileage & Fuel</h6>
+
+                        <div class="mb-3">
+                            <label class="form-label">Ending Mileage (km)*</label>
+                            <input type="number" id="endMileage" class="form-control" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Fuel Consumed (L)</label>
+                            <input type="number" id="fuelConsumed" class="form-control" step="0.1">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Fuel Cost Per Liter</label>
+                            <input type="number" id="fuelCostPerL" class="form-control" step="0.1" placeholder="e.g., 190">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Fuel Payment Method</label>
+                            <select id="fuelPaymentMethod" class="form-select">
+                                <option value="">-- Select --</option>
+                                <option value="cash">Cash</option>
+                                <option value="mpesa">M-Pesa</option>
+                                <option value="company_account">Company Account</option>
+                            </select>
+                        </div>
+
+                    </div>
+
+
+                    <div class="col-md-6">
+
+                        <h6 class="fw-bold mb-3">Revenue & Payout</h6>
+
+                        <div class="mb-3">
+                            <label class="form-label">Trip Payment Method</label>
+                            <select id="paymentMethod" class="form-select">
+                                <option value="">-- Select --</option>
+                                <option value="cash">Cash</option>
+                                <option value="mpesa">M-Pesa</option>
+                                <option value="bank">Bank</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Driver Payout Method</label>
+                            <select id="payoutMethod" class="form-select">
+                                <option value="">-- Select --</option>
+                                <option value="cash">Cash</option>
+                                <option value="mpesa">M-Pesa</option>
+                                <option value="bank">Bank</option>
+                            </select>
+                        </div>
+
+                        <div class="alert alert-info">
+                            <strong>Fare:</strong> Automatically calculated based on distance<br>
+                            <strong>Payout:</strong> Auto-calculated using configured percentage
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Notes</label>
+                            <textarea id="tripNotes" class="form-control" rows="3"></textarea>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-danger" onclick="confirmEndTrip()">End Trip</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+
+function openStartTripModal() {
+    new bootstrap.Modal(document.getElementById("startTripModal")).show();
+}
+
+function openEndTripModal() {
+    new bootstrap.Modal(document.getElementById("endTripModal")).show();
+}
+
+function confirmStartTrip() {
+    const mileage = document.getElementById("startMileage").value;
+
+    fetch("{{ url_for('trips.start_trip', trip_id=trip._id) }}", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ start_mileage: parseFloat(mileage) })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) location.reload();
+        else alert(data.error || "Failed to start trip");
+    });
+}
+
+
+function confirmEndTrip() {
+
+    const payload = {
+        end_mileage: parseFloat(document.getElementById("endMileage").value),
+        fuel_consumed: parseFloat(document.getElementById("fuelConsumed").value) || 0,
+        fuel_cost_per_liter: parseFloat(document.getElementById("fuelCostPerL").value) || null,
+        fuel_payment_method: document.getElementById("fuelPaymentMethod").value || null,
+        payment_method: document.getElementById("paymentMethod").value || null,
+        payout_method: document.getElementById("payoutMethod").value || null,
+        notes: document.getElementById("tripNotes").value
+    };
+
+    fetch("{{ url_for('trips.end_trip', trip_id=trip._id) }}", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) location.reload();
+        else alert(data.error || "Failed to end trip");
+    });
+}
+
+
+function cancelTrip() {
+    const reason = prompt("Reason for cancellation:");
+    if (!reason) return;
+
+    fetch("{{ url_for('trips.cancel_trip', trip_id=trip._id) }}", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: reason })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) location.reload();
+        else alert(data.error || "Failed to cancel trip");
+    });
+}
+
+</script>
+{% endblock %}

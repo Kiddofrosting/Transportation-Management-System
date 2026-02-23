@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Add Transaction - Twende Transport{% endblock %}
+{% block content %}
+
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold">
+            <i class="bi bi-plus-circle"></i> Add Transaction
+        </h2>
+        <a href="{{ url_for('finance.transactions') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+
+            <form method="POST" action="{{ url_for('finance.add_transaction') }}">
+
+                <div class="row g-4">
+
+                    <!-- Transaction Type -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Transaction Type</label>
+                        <select name="type" class="form-select" required>
+                            <option value="" disabled selected>Select type</option>
+                            <option value="income">Income</option>
+                            <option value="expense">Expense</option>
+                        </select>
+                    </div>
+
+                    <!-- Category -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Category</label>
+                        <input type="text" name="category" class="form-control"
+                               placeholder="Fuel, Maintenance, Parcel, Salary..."
+                               required>
+                    </div>
+
+                    <!-- Amount -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Amount (KES)</label>
+                        <input type="number" step="0.01" min="0" name="amount" class="form-control"
+                               placeholder="0.00" required>
+                    </div>
+
+                    <!-- Description -->
+                    <div class="col-md-12">
+                        <label class="form-label fw-semibold">Description</label>
+                        <textarea name="description" class="form-control" rows="3"
+                                  placeholder="Optional details..."></textarea>
+                    </div>
+
+                    <!-- Payment Method -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Payment Method</label>
+                        <select name="payment_method" class="form-select">
+                            <option value="">Not Applicable</option>
+                            <option value="cash">Cash</option>
+                            <option value="mpesa">M-Pesa</option>
+                            <option value="bank">Bank</option>
+                        </select>
+                    </div>
+
+                    <!-- Reference -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Transaction Reference</label>
+                        <input type="text" name="reference" class="form-control"
+                               placeholder="Optional reference code">
+                    </div>
+
+                    <!-- Related ID -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Related Record (ID)</label>
+                        <input type="text" name="related_id" class="form-control"
+                               placeholder="Parcel ID, Trip ID, Invoice ID (optional)">
+                    </div>
+                </div>
+
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="bi bi-check-circle"></i> Save Transaction
+                    </button>
+
+                    <a href="{{ url_for('finance.transactions') }}" class="btn btn-outline-secondary btn-lg ms-2">
+                        Cancel
+                    </a>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

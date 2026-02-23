@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Add Vehicle - Twende Transport{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <h4 class="mb-0">
+                        <i class="bi bi-plus-circle"></i> Add New Vehicle
+                    </h4>
+                </div>
+
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('vehicles.add') }}">
+
+                        <!-- BASIC INFO -->
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Registration Number*</label>
+                                <input type="text" name="registration_number"
+                                       class="form-control" required>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Category*</label>
+                                <select name="category" class="form-select" required>
+                                    <option value="">Select Category</option>
+                                    <option value="truck">Truck</option>
+                                    <option value="van">Van</option>
+                                    <option value="bus">Bus</option>
+                                    <option value="bike">Bike</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- MAKE / MODEL -->
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Make*</label>
+                                <input type="text" name="make"
+                                       class="form-control" required>
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Model*</label>
+                                <input type="text" name="model"
+                                       class="form-control" required>
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Year*</label>
+                                <input type="number" name="year"
+                                       min="1990" max="2025"
+                                       class="form-control" required>
+                            </div>
+                        </div>
+
+                        <!-- FUEL / MILEAGE -->
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Fuel Type*</label>
+                                <select name="fuel_type" class="form-select" required>
+                                    <option value="diesel">Diesel</option>
+                                    <option value="petrol">Petrol</option>
+                                    <option value="electric">Electric</option>
+                                    <option value="hybrid">Hybrid</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Fuel Capacity (L)*</label>
+                                <input type="number" name="fuel_capacity"
+                                       step="0.1" class="form-control" required>
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Current Mileage (km)*</label>
+                                <input type="number" name="mileage"
+                                       step="0.1" class="form-control" required>
+                            </div>
+                        </div>
+
+                        <!-- CONDITION / STATUS -->
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Condition*</label>
+                                <select name="condition" class="form-select" required>
+                                    <option value="excellent">Excellent</option>
+                                    <option value="good">Good</option>
+                                    <option value="fair">Fair</option>
+                                    <option value="poor">Poor</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Initial Status*</label>
+                                <select name="status" class="form-select" required>
+                                    <option value="available" selected>Available</option>
+                                    <option value="in_use">In Use</option>
+                                    <option value="maintenance">Maintenance</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- BUTTONS -->
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check"></i> Save Vehicle
+                            </button>
+
+                            <a href="{{ url_for('vehicles.index') }}"
+                               class="btn btn-secondary">
+                                <i class="bi bi-x"></i> Cancel
+                            </a>
+                        </div>
+
+                    </form>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

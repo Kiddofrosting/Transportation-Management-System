@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Register - Twende Transport{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center py-5">
+        <div class="col-md-6">
+
+            <div class="card shadow">
+                <div class="card-body p-5">
+
+                    <!-- Header -->
+                    <div class="text-center mb-4">
+                        <i class="bi bi-person-plus text-primary" style="font-size: 48px;"></i>
+                        <h3 class="fw-bold mt-3">Create Account</h3>
+                        <p class="text-muted">Join Twende Transport System</p>
+                    </div>
+
+                    <!-- Register Form -->
+                    <form method="POST" action="{{ url_for('auth.register') }}">
+
+                        <!-- Username / Full Name -->
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="username" class="form-label">Username*</label>
+                                <input type="text" class="form-control" id="username" name="username" required>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label for="full_name" class="form-label">Full Name*</label>
+                                <input type="text" class="form-control" id="full_name" name="full_name" required>
+                            </div>
+                        </div>
+
+                        <!-- Email -->
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Email Address*</label>
+                            <input type="email" class="form-control" id="email" name="email" required>
+                        </div>
+
+                        <!-- Phone -->
+                        <div class="mb-3">
+                            <label for="phone" class="form-label">Phone Number*</label>
+                            <input type="tel" class="form-control" id="phone" name="phone" placeholder="+254712345678" required>
+                            <small class="text-muted">Format: +254XXXXXXXXX</small>
+                        </div>
+
+                        <!-- Password / Confirm -->
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="password" class="form-label">Password*</label>
+                                <input type="password" class="form-control" id="password" name="password" required>
+                                <small class="text-muted">
+                                    Min. 8 characters, 1 uppercase, 1 number, 1 special character
+                                </small>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label for="confirm_password" class="form-label">Confirm Password*</label>
+                                <input type="password" class="form-control" id="confirm_password" name="confirm_password" required>
+                            </div>
+                        </div>
+
+                        <!-- Default role (customer) -->
+                        <input type="hidden" name="role" value="customer">
+
+                        <!-- Submit -->
+                        <button type="submit" class="btn btn-primary w-100 py-2 mb-3">
+                            <i class="bi bi-person-plus"></i> Create Account
+                        </button>
+
+                        <!-- Login link -->
+                        <div class="text-center">
+                            Already have an account?
+                            <a href="{{ url_for('auth.login') }}" class="text-decoration-none">Sign In</a>
+                        </div>
+
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

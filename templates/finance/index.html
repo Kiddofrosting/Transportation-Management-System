@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}Finance Dashboard - Twende Transport{% endblock %}
+{% block content %}
+
+<div class="container-fluid">
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold">
+            <i class="bi bi-cash-stack me-2"></i> Finance Dashboard
+        </h2>
+
+        <select class="form-select w-auto"
+                onchange="window.location.href='?days=' + this.value">
+            <option value="7"  {% if days == 7 %}selected{% endif %}>Last 7 Days</option>
+            <option value="30" {% if days == 30 %}selected{% endif %}>Last 30 Days</option>
+            <option value="90" {% if days == 90 %}selected{% endif %}>Last 90 Days</option>
+        </select>
+    </div>
+
+    <!-- Financial Summary -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-3">
+            <div class="stat-card p-3 rounded shadow-sm bg-white">
+                <p class="text-muted mb-1">Total Revenue</p>
+                <h3 class="fw-bold text-success">
+                    KES {{ "{:,.2f}".format(stats.total_revenue or 0) }}
+                </h3>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="stat-card p-3 rounded shadow-sm bg-white">
+                <p class="text-muted mb-1">Total Expenses</p>
+                <h3 class="fw-bold text-danger">
+                    KES {{ "{:,.2f}".format(stats.total_expenses or 0) }}
+                </h3>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="stat-card p-3 rounded shadow-sm bg-white">
+                <p class="text-muted mb-1">Net Profit</p>
+                <h3 class="fw-bold text-primary">
+                    KES {{ "{:,.2f}".format(stats.net_profit or 0) }}
+                </h3>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="stat-card p-3 rounded shadow-sm bg-white">
+                <p class="text-muted mb-1">Profit Margin</p>
+                <h3 class="fw-bold">
+                    {{ "{:.1f}".format(stats.profit_margin or 0) }}%
+                </h3>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="row">
+
+        <!-- Recent Transactions -->
+        <div class="col-md-8">
+            <div class="card shadow-sm mb-4">
+
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="bi bi-clock-history me-2"></i> Recent Transactions
+                    </h5>
+                    <a href="{{ url_for('finance.transactions') }}"
+                       class="btn btn-sm btn-outline-primary">View All</a>
+                </div>
+
+                <div class="card-body">
+
+                    {% if recent_transactions %}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Type</th>
+                                    <th>Category</th>
+                                    <th>Description</th>
+                                    <th class="text-end">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for txn in recent_transactions %}
+                                <tr>
+                                    <td>
+                                        {% if txn.date %}
+                                            {{ txn.date.strftime('%Y-%m-%d') }}
+                                        {% else %}
+                                            <span class="text-muted">N/A</span>
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        <span class="badge bg-{{ 'success' if txn.type == 'income' else 'danger' }}">
+                                            {{ txn.type|title }}
+                                        </span>
+                                    </td>
+
+                                    <td>{{ txn.category|title }}</td>
+
+                                    <td>{{ txn.description[:40] if txn.description else '—' }}</td>
+
+                                    <td class="text-end {{ 'text-success' if txn.type == 'income' else 'text-danger' }}">
+                                        KES {{ "{:,.2f}".format(txn.amount or 0) }}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                        <p class="text-muted text-center py-3">No recent transactions found.</p>
+                    {% endif %}
+
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Expenses by Category -->
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-pie-chart me-2"></i> Expenses by Category
+                    </h5>
+                </div>
+
+                <div class="card-body">
+
+                    {% if expenses_by_category %}
+                        {% for expense in expenses_by_category %}
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <strong>{{ (expense._id or 'Unknown')|title }}</strong>
+
+                            <small class="text-muted">
+                                KES {{ "{:,.0f}".format(expense.total or 0) }}
+                            </small>
+                        </div>
+
+                        <div class="progress mb-3" style="height: 8px;">
+                            <div class="progress-bar bg-primary"
+                                style="width: {{
+                                    (expense.total / stats.total_expenses * 100)
+                                    if stats.total_expenses > 0 else 0
+                                }}%;">
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center">No expenses in selected period.</p>
+                    {% endif %}
+
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

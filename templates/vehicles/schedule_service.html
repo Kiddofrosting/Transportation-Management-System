@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Schedule Service - {{ vehicle.registration_number }}{% endblock %}
+{% block content %}
+<div class="container">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold">
+            <i class="bi bi-tools"></i> Schedule Service – {{ vehicle.registration_number }}
+        </h2>
+
+        <a href="{{ url_for('vehicles.view', vehicle_id=vehicle._id|string) }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+
+            <form method="POST" action="{{ url_for('vehicles.schedule_service', vehicle_id=vehicle._id|string) }}">
+
+                <div class="row g-3">
+
+                    <!-- MAINTENANCE TYPE -->
+                    <div class="col-md-6">
+                        <label class="form-label">Maintenance Type*</label>
+                        <select name="maintenance_type" class="form-select" required>
+                            <option value="service">Routine Service</option>
+                            <option value="repair">Repair</option>
+                            <option value="inspection">Inspection</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+
+                    <!-- DATE -->
+                    <div class="col-md-6">
+                        <label class="form-label">Scheduled Date*</label>
+                        <input type="date" name="scheduled_date" class="form-control" required>
+                    </div>
+
+                    <!-- DESCRIPTION -->
+                    <div class="col-md-12">
+                        <label class="form-label">Description*</label>
+                        <textarea name="description" class="form-control" rows="3" required></textarea>
+                    </div>
+
+                    <!-- ESTIMATED COST -->
+                    <div class="col-md-6">
+                        <label class="form-label">Estimated Cost (KES)</label>
+                        <input type="number" name="estimated_cost" step="0.01"
+                               class="form-control" placeholder="Optional">
+                    </div>
+
+                </div>
+
+                <!-- BUTTONS -->
+                <div class="d-flex gap-2 mt-4">
+                    <button class="btn btn-primary">
+                        <i class="bi bi-check"></i> Schedule
+                    </button>
+
+                    <a href="{{ url_for('vehicles.view', vehicle_id=vehicle._id|string) }}"
+                       class="btn btn-secondary">
+                        <i class="bi bi-x"></i> Cancel
+                    </a>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>
+{% endblock %}

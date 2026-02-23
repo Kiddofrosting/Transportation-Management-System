@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Live Vehicle Tracking - Twende Transport{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="fw-bold">
+            <i class="bi bi-truck"></i> Live Vehicle Tracking
+        </h3>
+
+        <a href="{{ url_for('vehicles.view', vehicle_id=vehicle._id) }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Vehicle
+        </a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+
+            <!-- VEHICLE INFO -->
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h5 class="fw-bold mb-1">{{ vehicle.make }} {{ vehicle.model }}</h5>
+                    <p class="text-muted mb-0">{{ vehicle.registration_number }}</p>
+                </div>
+
+                <span id="gps_status" class="badge bg-secondary px-3 py-2">Loading...</span>
+            </div>
+
+            <hr>
+
+            <!-- LIVE MAP -->
+            <div id="map" style="height: 500px; border-radius: 12px;"></div>
+
+            <!-- GPS DATA -->
+            <div class="mt-3">
+                <p><strong>Latitude:</strong> <span id="lat_display">--</span></p>
+                <p><strong>Longitude:</strong> <span id="lng_display">--</span></p>
+                <p class="text-muted small">Last Updated: <span id="timestamp">--</span></p>
+            </div>
+
+            <!-- ACTION BUTTONS -->
+            <div class="mt-4 d-flex gap-2">
+                <button class="btn btn-primary" onclick="refreshGPS(true)">
+                    <i class="bi bi-arrow-repeat"></i> Refresh Now
+                </button>
+
+                <button class="btn btn-outline-secondary" onclick="toggleAutoUpdate()">
+                    <i class="bi bi-clock-history"></i> Toggle Auto Refresh
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+
+<script>
+let autoUpdate = true;
+let map, marker;
+let firstFix = true;
+
+/* -----------------------------
+   Initialize Leaflet Map
+------------------------------ */
+function initMap() {
+    map = L.map("map").setView([-1.286389, 36.817223], 12);
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 18
+    }).addTo(map);
+
+    marker = L.marker([-1.286389, 36.817223]).addTo(map);
+}
+
+initMap();
+
+/* -----------------------------
+   Fetch latest GPS data
+------------------------------ */
+function refreshGPS(force=false) {
+    fetch("/api/gps/vehicle/{{ vehicle._id }}/latest")
+        .then(r => r.json())
+        .then(res => {
+
+            if (!res.success || !res.data) {
+                updateGPSStatus(false);
+                return;
+            }
+
+            const lat = res.data.latitude;
+            const lon = res.data.longitude;
+            const timestamp = res.data.timestamp;
+
+            marker.setLatLng([lat, lon]);
+
+            if (force || firstFix) {
+                map.setView([lat, lon], 14);
+                firstFix = false;
+            }
+
+            document.getElementById("lat_display").innerText = lat.toFixed(6);
+            document.getElementById("lng_display").innerText = lon.toFixed(6);
+            document.getElementById("timestamp").innerText = timestamp;
+
+            updateGPSStatus(true);
+        })
+        .catch(err => {
+            console.error("GPS fetch error:", err);
+            updateGPSStatus(false);
+        });
+}
+
+/* -----------------------------
+   Update GPS Status Badge
+------------------------------ */
+function updateGPSStatus(isOnline) {
+    const badge = document.getElementById("gps_status");
+
+    if (isOnline) {
+        badge.innerText = "Online";
+        badge.className = "badge bg-success px-3 py-2";
+    } else {
+        badge.innerText = "Offline";
+        badge.className = "badge bg-danger px-3 py-2";
+    }
+}
+
+/* -----------------------------
+   Toggle Auto Refresh
+------------------------------ */
+function toggleAutoUpdate() {
+    autoUpdate = !autoUpdate;
+    alert("Auto refresh: " + (autoUpdate ? "ENABLED" : "DISABLED"));
+}
+
+/* -----------------------------
+   Auto Refresh Loop
+------------------------------ */
+setInterval(() => {
+    if (autoUpdate) refreshGPS(false);
+}, 5000);
+
+// First load
+refreshGPS(true);
+</script>
+
+{% endblock %}

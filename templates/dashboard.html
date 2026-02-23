@@ -1,0 +1,549 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Twende Transport{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold">Dashboard</h2>
+            <p class="text-muted mb-0">Welcome back, {{ user.full_name }}!</p>
+        </div>
+        <div>
+            <span class="badge bg-primary">{{ user.role|title }}</span>
+        </div>
+    </div>
+
+    {% if user.role in ['admin', 'manager'] %}
+    <!-- Admin/Manager Dashboard -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1">Total Vehicles</p>
+                        <h3 class="fw-bold mb-0" id="totalVehicles">-</h3>
+                    </div>
+                    <div class="icon bg-primary bg-opacity-10 text-primary">
+                        <i class="bi bi-truck"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1">Active Trips</p>
+                        <h3 class="fw-bold mb-0" id="activeTrips">-</h3>
+                    </div>
+                    <div class="icon bg-success bg-opacity-10 text-success">
+                        <i class="bi bi-geo-alt"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1">Total Parcels</p>
+                        <h3 class="fw-bold mb-0" id="totalParcels">-</h3>
+                    </div>
+                    <div class="icon bg-warning bg-opacity-10 text-warning">
+                        <i class="bi bi-box-seam"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1">Available Vehicles</p>
+                        <h3 class="fw-bold mb-0" id="availableVehicles">-</h3>
+                    </div>
+                    <div class="icon bg-info bg-opacity-10 text-info">
+                        <i class="bi bi-check-circle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-clock-history"></i> Recent Trips</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Trip ID</th>
+                                    <th>Origin</th>
+                                    <th>Destination</th>
+                                    <th>Driver</th>
+                                    <th>Status</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentTripsTable">
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted py-4">No recent trips</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Alerts</h5>
+                </div>
+                <div class="card-body">
+                    <div id="alertsList">
+                        <p class="text-muted text-center">No alerts</p>
+                    </div>
+                </div>
+            </div>
+
+
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-calendar-check"></i> Today's Summary</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="text-muted">Trips Today</span>
+                        <strong id="tripsToday">-</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="text-muted">Parcels Today</span>
+                        <strong id="parcelsToday">-</strong>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Revenue Today</span>
+                        <strong class="text-success" id="revenueToday">KES -</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+                            <!-- LIVE GPS MAP (Admin/Manager) -->
+<div class="card mb-4 shadow-sm">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="bi bi-geo-alt"></i> Live Fleet Map</h5>
+        <small class="text-muted">Last update: <span id="gpsUpdated">--</span></small>
+    </div>
+    <div class="card-body">
+        <div id="gpsMap" style="height: 350px; border-radius: 8px;"></div>
+    </div>
+</div>
+
+
+    </div>
+
+    {% elif user.role == 'driver' %}
+    <!-- Driver Dashboard -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1">Total Trips</p>
+                        <h3 class="fw-bold mb-0" id="driverTotalTrips">-</h3>
+                    </div>
+                    <div class="icon bg-primary bg-opacity-10 text-primary">
+                        <i class="bi bi-geo-alt"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1">Total Distance</p>
+                        <h3 class="fw-bold mb-0" id="driverDistance">- km</h3>
+                    </div>
+                    <div class="icon bg-success bg-opacity-10 text-success">
+                        <i class="bi bi-speedometer2"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1">Performance Score</p>
+                        <h3 class="fw-bold mb-0" id="performanceScore">-</h3>
+                    </div>
+                    <div class="icon bg-warning bg-opacity-10 text-warning">
+                        <i class="bi bi-star"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1">Status</p>
+                        <h3 class="fw-bold mb-0 text-success" id="driverStatus">-</h3>
+                    </div>
+                    <div class="icon bg-info bg-opacity-10 text-info">
+                        <i class="bi bi-check-circle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DRIVER LIVE GPS -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="bi bi-geo-alt"></i> My Live Location</h5>
+
+        <div>
+            <button id="gpsStart" class="btn btn-success btn-sm"><i class="bi bi-play"></i> Start GPS</button>
+            <button id="gpsStop" class="btn btn-danger btn-sm"><i class="bi bi-stop"></i> Stop GPS</button>
+        </div>
+    </div>
+
+    <div class="card-body">
+        <div id="driverMap" style="height: 300px; border-radius: 8px;"></div>
+    </div>
+</div>
+
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-calendar"></i> My Upcoming Trips</h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> No upcoming trips scheduled
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-clock-history"></i> Recent Trips</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted">No recent trips</p>
+                </div>
+            </div>
+        </div>
+
+
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-person"></i> Profile</h5>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-3">
+                        <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 80px; height: 80px; font-size: 32px;">
+                            {{ user.full_name[0] }}
+                        </div>
+                    </div>
+                    <h5 class="text-center">{{ user.full_name }}</h5>
+                    <p class="text-center text-muted">{{ user.email }}</p>
+                    <hr>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Phone</span>
+                        <strong>{{ user.phone }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Role</span>
+                        <strong>{{ user.role|title }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% elif user.role == 'customer' %}
+    <!-- Customer Dashboard -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1">Total Parcels</p>
+                        <h3 class="fw-bold mb-0" id="customerTotalParcels">-</h3>
+                    </div>
+                    <div class="icon bg-primary bg-opacity-10 text-primary">
+                        <i class="bi bi-box-seam"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1">In Transit</p>
+                        <h3 class="fw-bold mb-0" id="customerInTransit">-</h3>
+                    </div>
+                    <div class="icon bg-warning bg-opacity-10 text-warning">
+                        <i class="bi bi-truck"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1">Delivered</p>
+                        <h3 class="fw-bold mb-0" id="customerDelivered">-</h3>
+                    </div>
+                    <div class="icon bg-success bg-opacity-10 text-success">
+                        <i class="bi bi-check-circle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1">Pending</p>
+                        <h3 class="fw-bold mb-0" id="customerPending">-</h3>
+                    </div>
+                    <div class="icon bg-info bg-opacity-10 text-info">
+                        <i class="bi bi-clock"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-box-seam"></i> My Parcels</h5>
+                    <a href="{{ url_for('parcels.add') }}" class="btn btn-primary btn-sm">
+                        <i class="bi bi-plus"></i> New Parcel
+                    </a>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted text-center py-4">No parcels yet. <a href="{{ url_for('parcels.add') }}">Send your first parcel</a></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-search"></i> Track Parcel</h5>
+                </div>
+                <div class="card-body">
+                    <form action="{{ url_for('parcels.track') }}" method="POST">
+                        <div class="mb-3">
+                            <input type="text" class="form-control" name="tracking_number" placeholder="Enter tracking number" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-search"></i> Track
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- CUSTOMER LIVE PARCEL MAP -->
+<div id="customerMapSection" class="card shadow-sm mb-4" style="display:none;">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-geo-alt"></i> Live Parcel Tracking</h5>
+    </div>
+    <div class="card-body">
+        <div id="customerMap" style="height:300px; border-radius:8px;"></div>
+    </div>
+</div>
+
+
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Quick Links</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('parcels.add') }}" class="btn btn-outline-primary">
+                            <i class="bi bi-plus-circle"></i> Send New Parcel
+                        </a>
+                        <a href="{{ url_for('parcels.index') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-list"></i> View All Parcels
+                        </a>
+                        <a href="{{ url_for('auth.profile') }}" class="btn btn-outline-info">
+                            <i class="bi bi-person"></i> My Profile
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.3/dist/leaflet.js"></script>
+<script>
+function loadDashboardData() {
+    fetch('/api/dashboard')
+        .then(response => response.json())
+        .then(data => {
+            console.log('Dashboard data:', data);
+
+            // --- ADMIN/MANAGER ---
+            const totalVehicles = document.getElementById('totalVehicles');
+            const activeTrips = document.getElementById('activeTrips');
+            const totalParcels = document.getElementById('totalParcels');
+            const availableVehicles = document.getElementById('availableVehicles');
+
+            if (totalVehicles) totalVehicles.innerText = data.totalVehicles ?? '-';
+            if (activeTrips) activeTrips.innerText = data.activeTrips ?? '-';
+            if (totalParcels) totalParcels.innerText = data.totalParcels ?? '-';
+            if (availableVehicles) availableVehicles.innerText = data.availableVehicles ?? '-';
+
+            // --- TODAY'S SUMMARY ---
+            const tripsToday = document.getElementById('tripsToday');
+            const parcelsToday = document.getElementById('parcelsToday');
+            const revenueToday = document.getElementById('revenueToday');
+
+            if (tripsToday) tripsToday.innerText = data.trips_today ?? '-';
+            if (parcelsToday) parcelsToday.innerText = data.parcels_today ?? '-';
+            if (revenueToday) revenueToday.innerText = "KES " + (data.revenue_today ?? '-');
+
+            // --- DRIVER ---
+            const dTotal = document.getElementById('driverTotalTrips');
+            const dDist = document.getElementById('driverDistance');
+            const dPerf = document.getElementById('performanceScore');
+            const dStatus = document.getElementById('driverStatus');
+
+            if (dTotal) dTotal.innerText = data.driverTotalTrips ?? 0;
+            if (dDist) dDist.innerText = (data.driverTotalDistance ?? 0) + " km";
+            if (dPerf) dPerf.innerText = data.performance ?? "-";
+            if (dStatus) dStatus.innerText = data.driverStatus ?? "-";
+
+            // --- CUSTOMER ---
+            const cTotal = document.getElementById('customerTotalParcels');
+            const cTransit = document.getElementById('customerInTransit');
+            const cDelivered = document.getElementById('customerDelivered');
+            const cPending = document.getElementById('customerPending');
+
+            if (cTotal) cTotal.innerText = data.customerTotalParcels ?? '-';
+            if (cTransit) cTransit.innerText = data.customerInTransit ?? '-';
+            if (cDelivered) cDelivered.innerText = data.customerDelivered ?? '-';
+            if (cPending) cPending.innerText = data.customerPending ?? '-';
+        })
+        .catch(err => console.error('Dashboard Load Error:', err));
+}
+
+// ADMIN/MANAGER Fleet GPS Map
+if (document.getElementById("gpsMap")) {
+    let fleetMap = L.map("gpsMap").setView([-1.286389, 36.817223], 7);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(fleetMap);
+
+    let markers = {};
+
+    function refreshFleetGPS() {
+        fetch("/api/gps/active")
+            .then(r => r.json())
+            .then(data => {
+                if (!data.success) return;
+
+                document.getElementById("gpsUpdated").innerText = data.timestamp;
+
+                data.results.forEach(item => {
+                    const { id, lat, lon } = item;
+
+                    if (!markers[id])
+                        markers[id] = L.marker([lat, lon]).addTo(fleetMap);
+                    else
+                        markers[id].setLatLng([lat, lon]);
+                });
+            });
+    }
+
+    refreshFleetGPS();
+    setInterval(refreshFleetGPS, 5000);
+}
+
+// DRIVER GPS
+if (document.getElementById("driverMap")) {
+    let driverMap = L.map("driverMap").setView([-1.2, 36.8], 13);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(driverMap);
+
+    let driverMarker = L.marker([-1.2, 36.8]).addTo(driverMap);
+    let gpsWatcher = null;
+
+    document.getElementById("gpsStart").onclick = () => {
+        gpsWatcher = navigator.geolocation.watchPosition(pos => {
+            const lat = pos.coords.latitude;
+            const lon = pos.coords.longitude;
+
+            driverMarker.setLatLng([lat, lon]);
+            driverMap.setView([lat, lon]);
+
+            fetch("/gps/driver/update", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({ latitude: lat, longitude: lon })
+            });
+        });
+    };
+
+    document.getElementById("gpsStop").onclick = () => {
+        navigator.geolocation.clearWatch(gpsWatcher);
+        alert("GPS stopped.");
+    };
+}
+
+// CUSTOMER Live Parcel Map
+if (document.getElementById("customerMapSection")) {
+    fetch("/parcels/api/live")
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success || data.items.length === 0) return;
+
+            document.getElementById("customerMapSection").style.display = "block";
+
+            let cMap = L.map("customerMap").setView([-1.286389, 36.817223], 7);
+            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png")
+                .addTo(cMap);
+
+            data.items.forEach(p => {
+                L.marker([p.lat, p.lon])
+                    .addTo(cMap)
+                    .bindPopup(`<b>${p.tracking_number}</b><br>${p.status}`);
+            });
+        });
+}
+
+
+document.addEventListener('DOMContentLoaded', loadDashboardData);
+</script>
+{% endblock %}

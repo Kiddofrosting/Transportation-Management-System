@@ -1,0 +1,111 @@
+<!-- drivers/add.html -->
+{% extends "base.html" %}
+{% block title %}Add Driver - Twende Transport{% endblock %}
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+
+            <div class="card shadow-sm">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">
+                        <i class="bi bi-person-plus"></i> Add New Driver
+                    </h4>
+                    <a href="{{ url_for('drivers.index') }}" class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-arrow-left"></i> Back
+                    </a>
+                </div>
+
+                <div class="card-body">
+
+                    <form method="POST" action="{{ url_for('drivers.add') }}">
+                        <!-- USER ACCOUNT INFORMATION -->
+                        <h5 class="mb-3 text-primary">User Account Information</h5>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Username *</label>
+                                <input type="text" name="username" class="form-control" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Email *</label>
+                                <input type="email" name="email" class="form-control" required>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Full Name *</label>
+                                <input type="text" name="full_name" class="form-control" required>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Phone *</label>
+                                <input type="tel" name="phone" class="form-control" placeholder="+254712345678" required>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Password *</label>
+                            <input type="password" name="password" class="form-control" required minlength="8">
+                            <small class="text-muted">Minimum 8 characters</small>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <!-- DRIVER LICENSE INFORMATION -->
+                        <h5 class="mb-3 text-primary">Driver License Information</h5>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">License Number *</label>
+                                <input type="text" name="license_number" class="form-control" required>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">License Class *</label>
+                                <select name="license_class" class="form-select" required>
+                                    <option value="">Select Class</option>
+                                    <option value="A">Class A</option>
+                                    <option value="B">Class B</option>
+                                    <option value="C">Class C</option>
+                                    <option value="D">Class D</option>
+                                    <option value="E">Class E</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">License Expiry *</label>
+                                <input type="date" name="license_expiry" class="form-control" required>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Years of Experience *</label>
+                                <input type="number" name="experience_years" min="0" class="form-control" required>
+                            </div>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <!-- BUTTONS -->
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check"></i> Add Driver
+                            </button>
+
+                            <a href="{{ url_for('drivers.index') }}" class="btn btn-secondary">
+                                <i class="bi bi-x"></i> Cancel
+                            </a>
+                        </div>
+
+                    </form>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

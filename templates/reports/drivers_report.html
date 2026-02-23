@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Drivers Report - Twende Transport{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="fw-bold"><i class="bi bi-person-badge"></i> Drivers Performance Report</h3>
+        
+        <div class="d-flex gap-2">
+            <select class="form-select w-auto" onchange="window.location.href='?days='+this.value">
+                <option value="7" {% if days == 7 %}selected{% endif %}>Last 7 Days</option>
+                <option value="30" {% if days == 30 %}selected{% endif %}>Last 30 Days</option>
+                <option value="90" {% if days == 90 %}selected{% endif %}>Last 90 Days</option>
+            </select>
+            
+            <a href="{{ url_for('reports.export_report', report_type='drivers', format='pdf', days=days) }}" 
+               class="btn btn-danger">
+                <i class="bi bi-file-pdf"></i> Export PDF
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h6 class="text-muted">Active Drivers</h6>
+                    <h3 class="fw-bold">{{ driver_stats|length }}</h3>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h6 class="text-muted">Total Trips</h6>
+                    <h3 class="fw-bold">
+                        {{ driver_stats|sum(attribute='total_trips') or 0 }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h6 class="text-muted">Total Distance</h6>
+                    <h3 class="fw-bold">
+                        {{ "{:,.0f}".format(driver_stats|sum(attribute='distance_km') or 0) }} km
+                    </h3>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h6 class="text-muted">Total Payouts</h6>
+                    <h3 class="fw-bold text-danger">
+                        KES {{ "{:,.2f}".format(driver_stats|sum(attribute='payouts_total') or 0) }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Drivers Table -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Driver Performance Details</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Driver Name</th>
+                            <th>License</th>
+                            <th class="text-end">Total Trips</th>
+                            <th class="text-end">Completed</th>
+                            <th class="text-end">Distance (km)</th>
+                            <th class="text-end">Revenue</th>
+                            <th class="text-end">Payouts</th>
+                            <th class="text-end">Late Trips</th>
+                            <th class="text-center">Performance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for d in driver_stats %}
+                        <tr>
+                            <td>
+                                <a href="{{ url_for('drivers.view', driver_id=d.driver_id) }}">
+                                    {{ d.name }}
+                                </a>
+                            </td>
+                            <td><small class="text-muted">{{ d.user_id[:8] }}...</small></td>
+                            <td class="text-end">{{ d.total_trips }}</td>
+                            <td class="text-end">{{ d.completed_trips }}</td>
+                            <td class="text-end">{{ "{:,.0f}".format(d.distance_km) }}</td>
+                            <td class="text-end text-success">KES {{ "{:,.2f}".format(d.revenue) }}</td>
+                            <td class="text-end text-danger">KES {{ "{:,.2f}".format(d.payouts_total) }}</td>
+                            <td class="text-end">
+                                {% if d.late_trips > 0 %}
+                                    <span class="badge bg-warning">{{ d.late_trips }}</span>
+                                {% else %}
+                                    <span class="text-success">✓</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                <div class="progress" style="height: 20px;">
+                                    <div class="progress-bar bg-success" 
+                                         style="width:; {{ d.performance_score }}%"
+                                         role="progressbar">
+                                        {{ d.performance_score }}
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="9" class="text-center text-muted py-4">
+                                No driver data for selected period
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

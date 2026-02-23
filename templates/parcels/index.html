@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block title %}Parcels - Twende Transport{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+
+    <!-- HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold"><i class="bi bi-box-seam"></i> Parcels</h2>
+        <a href="{{ url_for('parcels.add') }}" class="btn btn-primary">
+            <i class="bi bi-plus"></i> Register Parcel
+        </a>
+    </div>
+
+    <!-- STATUS FILTER TABS -->
+    <ul class="nav nav-tabs mb-4">
+
+        <li class="nav-item">
+            <a class="nav-link {% if not status_filter %}active{% endif %}"
+               href="{{ url_for('parcels.index') }}">
+                All
+            </a>
+        </li>
+
+        {% for s, label in {
+            'pending': 'Pending',
+            'picked_up': 'Picked Up',
+            'in_transit': 'In Transit',
+            'delivered': 'Delivered'
+        }.items() %}
+        <li class="nav-item">
+            <a class="nav-link {% if status_filter == s %}active{% endif %}"
+               href="{{ url_for('parcels.index', status=s) }}">
+                {{ label }}
+            </a>
+        </li>
+        {% endfor %}
+
+    </ul>
+
+    <!-- PARCELS TABLE -->
+    <div class="card shadow-sm">
+        <div class="card-body">
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Tracking</th>
+                            <th>Sender</th>
+                            <th>Receiver</th>
+                            <th>From</th>
+                            <th>To</th>
+                            <th>Weight</th>
+                            <th>Price</th>
+                            <th>Status</th>
+                            <th>Payment</th>
+                            <th>GPS</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for parcel in parcels %}
+                        <tr>
+
+                            <!-- TRACKING LINK -->
+                            <td>
+                                <a href="{{ url_for('parcels.view', parcel_id=parcel._id) }}">
+                                    {{ parcel.tracking_number }}
+                                </a>
+                            </td>
+
+                            <td>{{ parcel.sender_name }}</td>
+                            <td>{{ parcel.receiver_name }}</td>
+                            <td>{{ parcel.origin }}</td>
+                            <td>{{ parcel.destination }}</td>
+                            <td>{{ parcel.weight }} kg</td>
+                            <td>KES {{ '%.2f'|format(parcel.price) }}</td>
+
+                            <!-- STATUS BADGE -->
+                            <td>
+                                {% set s = parcel.status %}
+                                <span class="badge bg-{{
+                                    'secondary' if s == 'pending'
+                                    else 'info' if s == 'picked_up'
+                                    else 'primary' if s == 'in_transit'
+                                    else 'success'
+                                }}">
+                                    {{ s.replace('_', ' ')|title }}
+                                </span>
+                            </td>
+
+                            <!-- PAYMENT BADGE -->
+                            <td>
+                                {% if parcel.payment_status == 'paid' %}
+                                    <span class="badge bg-success">Paid</span>
+                                {% else %}
+                                    <span class="badge bg-warning text-dark">Unpaid</span>
+                                {% endif %}
+                            </td>
+
+                            <!-- GPS STATUS -->
+                            <td>
+                                {% if parcel.current_lat and parcel.current_lon %}
+                                    <span class="badge bg-success">
+                                        <i class="bi bi-geo-alt-fill"></i> Active
+                                    </span>
+                                    {% if parcel.last_updated %}
+                                        <div class="small text-muted">
+                                            {{ parcel.last_updated }}
+                                        </div>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="badge bg-secondary">
+                                        <i class="bi bi-geo-alt"></i> No Signal
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <!-- ACTION BUTTON -->
+                            <td>
+                                <a href="{{ url_for('parcels.view', parcel_id=parcel._id) }}"
+                                   class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+                        <tr>
+                            <td colspan="11" class="text-center text-muted py-4">
+                                No parcels found
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- PAGINATION -->
+    {% if total_pages > 1 %}
+    <nav class="mt-4">
+        <ul class="pagination justify-content-center">
+
+            <!-- Previous -->
+            <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                <a class="page-link"
+                    href="?page={{ page - 1 }}{% if status_filter %}&status={{ status_filter }}{% endif %}">
+                    Previous
+                </a>
+            </li>
+
+            <!-- Page Numbers -->
+            {% for p in range(1, total_pages + 1) %}
+            <li class="page-item {% if p == page %}active{% endif %}">
+                <a class="page-link"
+                    href="?page={{ p }}{% if status_filter %}&status={{ status_filter }}{% endif %}">
+                    {{ p }}
+                </a>
+            </li>
+            {% endfor %}
+
+            <!-- Next -->
+            <li class="page-item {% if page == total_pages %}disabled{% endif %}">
+                <a class="page-link"
+                    href="?page={{ page + 1 }}{% if status_filter %}&status={{ status_filter }}{% endif %}">
+                    Next
+                </a>
+            </li>
+
+        </ul>
+    </nav>
+    {% endif %}
+
+</div>
+{% endblock %}

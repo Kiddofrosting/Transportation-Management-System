@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Add Fuel Record - Twende Transport{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0"><i class="bi bi-fuel-pump"></i> Add Fuel Purchase Record</h4>
+                </div>
+
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('fuel.add') }}">
+
+                        <!-- VEHICLE -->
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Vehicle*</label>
+                                <select name="vehicle_id" class="form-select" required>
+                                    <option value="">Select Vehicle</option>
+
+                                    {% for vehicle in vehicles %}
+                                    <option value="{{ vehicle['_id'] }}">
+                                        {{ vehicle.registration_number }} - {{ vehicle.make }} {{ vehicle.model }}
+                                    </option>
+                                    {% endfor %}
+
+                                </select>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Date*</label>
+                                <input type="datetime-local" name="date" class="form-control" required>
+                            </div>
+                        </div>
+
+                        <!-- QUANTITY / COST / MILEAGE -->
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Quantity (Liters)*</label>
+                                <input type="number" name="quantity" class="form-control" step="0.01" required>
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Cost per Liter*</label>
+                                <input type="number" name="cost_per_liter" class="form-control" step="0.01" required>
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Current Mileage*</label>
+                                <input type="number" name="mileage" class="form-control" step="0.1" required>
+                            </div>
+                        </div>
+
+                        <!-- STATION + RECEIPT -->
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Station Name</label>
+                                <input type="text" name="station" class="form-control">
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Receipt Number</label>
+                                <input type="text" name="receipt_number" class="form-control">
+                            </div>
+                        </div>
+
+                        <!-- TRIP OPTIONAL -->
+                        <div class="mb-3">
+                            <label class="form-label">Trip (Optional)</label>
+                            <select name="trip_id" class="form-select">
+                                <option value="">Not linked to a trip</option>
+
+                                {% for trip in active_trips %}
+                                <option value="{{ trip['_id'] }}">
+                                    {{ trip.trip_id }} - {{ trip.origin }} to {{ trip.destination }}
+                                </option>
+                                {% endfor %}
+
+                            </select>
+                        </div>
+
+                        <!-- ACTION BUTTONS -->
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check"></i> Save Record
+                            </button>
+
+                            <a href="{{ url_for('fuel.index') }}" class="btn btn-secondary">
+                                <i class="bi bi-x"></i> Cancel
+                            </a>
+                        </div>
+
+                    </form>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

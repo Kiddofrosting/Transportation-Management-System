@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}Track Parcel {{ parcel.tracking_number }} - Twende Transport{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <!-- HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h3 class="fw-bold">
+                <i class="bi bi-geo-alt"></i> Track Parcel
+            </h3>
+            <p class="text-muted mb-0">
+                Tracking Number: <strong>{{ parcel.tracking_number }}</strong>
+            </p>
+        </div>
+
+        <a href="{{ url_for('parcels.view', parcel_id=parcel._id) }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Parcel
+        </a>
+    </div>
+
+    <!-- NOT ASSIGNED TO TRIP -->
+    {% if not trip %}
+    <div class="alert alert-warning">
+        <i class="bi bi-info-circle"></i>
+        This parcel is <strong>not yet assigned</strong> to a trip.
+        GPS tracking becomes active once a trip is created.
+    </div>
+    {% endif %}
+
+    <!-- TRIP BUT NO VEHICLE -->
+    {% if trip and not trip.vehicle_id %}
+    <div class="alert alert-warning">
+        <i class="bi bi-truck"></i>
+        Trip <strong>{{ trip.trip_id }}</strong> exists but has no assigned vehicle.
+        Tracking activates after assigning a vehicle.
+    </div>
+    {% endif %}
+
+    {% if trip and trip.vehicle_id %}
+    <!-- MAIN TRACKING CARD -->
+    <div class="card shadow-sm">
+        <div class="card-body">
+
+            <!-- VEHICLE + TRIP INFO -->
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h5 class="fw-bold mb-1">Current Vehicle</h5>
+                    <p class="text-muted mb-0">
+                        {{ vehicle.make }} {{ vehicle.model }} —
+                        <strong>{{ vehicle.registration_number }}</strong>
+                    </p>
+
+                    <p class="text-muted small mb-1">
+                        Trip: <strong>{{ trip.origin }} → {{ trip.destination }}</strong>
+                    </p>
+                </div>
+
+                <span id="gps_status" class="badge bg-secondary px-3 py-2">Loading...</span>
+            </div>
+
+            <hr />
+
+            <!-- MAP -->
+            <div id="map" style="height: 500px; border-radius: 12px;"></div>
+
+            <!-- GPS READOUT -->
+            <div class="mt-3">
+                <p><strong>Latitude:</strong> <span id="lat_display">--</span></p>
+                <p><strong>Longitude:</strong> <span id="lng_display">--</span></p>
+                <p class="text-muted small mb-0">
+                    Last Updated: <span id="timestamp">--</span>
+                </p>
+            </div>
+
+            <!-- ACTION BUTTONS -->
+            <div class="mt-4 d-flex gap-2">
+                <button class="btn btn-primary" onclick="refreshGPS(true)">
+                    <i class="bi bi-arrow-repeat"></i> Refresh Now
+                </button>
+
+                <button class="btn btn-outline-secondary" onclick="toggleAutoUpdate()">
+                    <i class="bi bi-clock-history"></i> Toggle Auto Refresh
+                </button>
+            </div>
+
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+
+{% if trip and trip.vehicle_id %}
+<script>
+let autoUpdate = true;
+let firstFix = true;
+let map, marker;
+
+/* -----------------------------
+   Initialize Map
+------------------------------ */
+function initMap() {
+    map = L.map("map").setView([-1.286389, 36.817223], 12);
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 18
+    }).addTo(map);
+
+    marker = L.marker([-1.286389, 36.817223]).addTo(map);
+}
+
+initMap();
+
+/* -----------------------------
+   Fetch Latest GPS Point
+------------------------------ */
+function refreshGPS(force = false) {
+
+    fetch("/api/gps/vehicle/{{ trip.vehicle_id }}/latest")
+        .then(r => r.json())
+        .then(res => {
+
+            if (!res.success || !res.data) {
+                updateGPSStatus(false);
+                return;
+            }
+
+            const lat = res.data.latitude;
+            const lon = res.data.longitude;
+            const timestamp = res.data.timestamp;
+
+            // Update map + marker
+            marker.setLatLng([lat, lon]);
+
+            if (firstFix || force) {
+                map.setView([lat, lon], 14);
+                firstFix = false;
+            }
+
+            // Update UI
+            document.getElementById("lat_display").innerText = lat.toFixed(6);
+            document.getElementById("lng_display").innerText = lon.toFixed(6);
+            document.getElementById("timestamp").innerText = timestamp;
+
+            updateGPSStatus(true);
+        })
+        .catch(err => {
+            console.error("GPS error:", err);
+            updateGPSStatus(false);
+        });
+}
+
+/* -----------------------------
+   GPS Status UI
+------------------------------ */
+function updateGPSStatus(isOnline) {
+    const el = document.getElementById("gps_status");
+
+    if (isOnline) {
+        el.innerText = "Online";
+        el.className = "badge bg-success px-3 py-2";
+    } else {
+        el.innerText = "Offline";
+        el.className = "badge bg-danger px-3 py-2";
+    }
+}
+
+/* -----------------------------
+   Auto Refresh Toggle
+------------------------------ */
+function toggleAutoUpdate() {
+    autoUpdate = !autoUpdate;
+    alert("Auto refresh: " + (autoUpdate ? "ENABLED" : "DISABLED"));
+}
+
+/* -----------------------------
+   Auto Refresh Loop
+------------------------------ */
+setInterval(() => {
+    if (autoUpdate) refreshGPS(false);
+}, 5000);
+
+// Load first point
+refreshGPS(true);
+</script>
+{% endif %}
+{% endblock %}

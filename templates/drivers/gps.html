@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}GPS Tracking - Driver{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <h3 class="mb-4">
+        <i class="bi bi-geo-alt-fill text-primary"></i> Driver GPS Tracking
+    </h3>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+
+            {% if not trip %}
+            <div class="alert alert-warning">
+                <i class="bi bi-exclamation-circle"></i>
+                You do not have an active trip assigned.
+            </div>
+            {% else %}
+
+            <h5 class="mb-3">Active Trip</h5>
+
+            <p><strong>Trip ID:</strong> {{ trip._id }}</p>
+            <p><strong>Route:</strong> {{ trip.origin }} → {{ trip.destination }}</p>
+            <p><strong>Status:</strong>
+                <span class="badge bg-primary">{{ trip.status|title }}</span>
+            </p>
+
+            <hr>
+
+            <h5 class="mb-3">Live Location</h5>
+
+            <div id="map" style="height: 350px; border-radius: 8px;"></div>
+
+            <div class="mt-3">
+                <p><strong>Latitude:</strong> <span id="lat_display">-</span></p>
+                <p><strong>Longitude:</strong> <span id="lng_display">-</span></p>
+                <p class="text-muted small">
+                    Last Updated: <span id="timestamp">-</span>
+                </p>
+                <p>
+                    <span id="gps_status" class="badge bg-secondary">GPS Idle</span>
+                </p>
+            </div>
+
+            <button class="btn btn-success w-100 mt-3" onclick="sendLocation(true)">
+                <i class="bi bi-upload"></i> Update Location Manually
+            </button>
+
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if trip %}
+{% block extra_js %}
+<script>
+let map, marker, firstFix = true;
+const TRIP_ID = "{{ trip._id }}";
+const DRIVER_ID = "{{ current_user._id }}";
+
+// Initialize map
+function initMap() {
+    map = L.map("map").setView([-1.286389, 36.817223], 12);
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 18
+    }).addTo(map);
+
+    marker = L.marker([-1.286389, 36.817223]).addTo(map);
+}
+
+initMap();
+
+/**
+ * Send GPS Location to backend
+ * @param manual Whether triggered manually by button
+ */
+function sendLocation(manual = false) {
+
+    if (!navigator.geolocation) {
+        alert("Your device does not support GPS.");
+        return;
+    }
+
+    navigator.geolocation.getCurrentPosition(function(position) {
+
+        const lat = position.coords.latitude;
+        const lon = position.coords.longitude;
+        const speed = position.coords.speed || 0;
+
+        // Update Map
+        marker.setLatLng([lat, lon]);
+
+        if (firstFix) {
+            map.setView([lat, lon], 14);
+            firstFix = false;
+        }
+
+        // Update UI
+        document.getElementById("lat_display").innerText = lat.toFixed(6);
+        document.getElementById("lng_display").innerText = lon.toFixed(6);
+        document.getElementById("timestamp").innerText = new Date().toLocaleString();
+        document.getElementById("gps_status").innerText = "GPS Active";
+        document.getElementById("gps_status").className = "badge bg-success";
+
+        // Send to backend
+        fetch("/api/gps/ingest", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                trip_id: TRIP_ID,
+                driver_id: DRIVER_ID,
+                latitude: lat,
+                longitude: lon,
+                speed: speed,
+                status: "moving"
+            })
+        })
+        .then(r => r.json())
+        .then(data => console.log("GPS update:", data))
+        .catch(err => console.error("GPS error:", err));
+
+    }, function(error) {
+        console.warn("GPS Error:", error.message);
+        if (manual) alert("Unable to fetch GPS: " + error.message);
+    });
+}
+
+// Auto update every 5 seconds
+setInterval(sendLocation, 5000);
+</script>
+{% endblock %}
+{% endif %}
+{% endblock %}

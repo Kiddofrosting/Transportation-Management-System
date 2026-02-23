@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Financial Report - Twende Transport{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="fw-bold"><i class="bi bi-cash-stack"></i> Financial Report</h3>
+        
+        <div class="d-flex gap-2">
+            <form method="GET" class="d-flex gap-2">
+                <input type="date" name="start_date" class="form-control" 
+                       value="{{ start_date.strftime('%Y-%m-%d') if start_date else '' }}">
+                <input type="date" name="end_date" class="form-control" 
+                       value="{{ end_date.strftime('%Y-%m-%d') if end_date else '' }}">
+                <button type="submit" class="btn btn-primary">Filter</button>
+            </form>
+            
+            <a href="{{ url_for('reports.export_report', report_type='financial', format='pdf', 
+                               start_date=start_date.strftime('%Y-%m-%d') if start_date else '',
+                               end_date=end_date.strftime('%Y-%m-%d') if end_date else '') }}" 
+               class="btn btn-danger">
+                <i class="bi bi-file-pdf"></i> Export
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h6 class="text-muted">Total Revenue</h6>
+                    <h3 class="fw-bold text-success">
+                        KES {{ "{:,.2f}".format(stats.total_revenue or 0) }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h6 class="text-muted">Total Expenses</h6>
+                    <h3 class="fw-bold text-danger">
+                        KES {{ "{:,.2f}".format(stats.total_expenses or 0) }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h6 class="text-muted">Net Profit</h6>
+                    <h3 class="fw-bold text-primary">
+                        KES {{ "{:,.2f}".format(stats.net_profit or 0) }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h6 class="text-muted">Profit Margin</h6>
+                    <h3 class="fw-bold">{{ "{:.1f}".format(stats.profit_margin or 0) }}%</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Revenue Breakdown -->
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Revenue by Category</h5>
+                </div>
+                <div class="card-body">
+                    {% if revenue_by_category %}
+                        {% for cat in revenue_by_category %}
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-1">
+                                <strong>{{ (cat._id or 'Uncategorized')|title }}</strong>
+                                <span>KES {{ "{:,.2f}".format(cat.total or 0) }}</span>
+                            </div>
+                            <div class="progress">
+                                <div class="progress-bar bg-success" 
+                                     style="width: {{ (cat.total / stats.total_revenue * 100) if stats.total_revenue > 0 else 0 }}%">
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center">No revenue data</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Expenses Breakdown -->
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Expenses by Category</h5>
+                </div>
+                <div class="card-body">
+                    {% if expenses_by_category %}
+                        {% for cat in expenses_by_category %}
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-1">
+                                <strong>{{ (cat._id or 'Uncategorized')|title }}</strong>
+                                <span>KES {{ "{:,.2f}".format(cat.total or 0) }}</span>
+                            </div>
+                            <div class="progress">
+                                <div class="progress-bar bg-danger" 
+                                     style="width: {{ (cat.total / stats.total_expenses * 100) if stats.total_expenses > 0 else 0 }}%">
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center">No expense data</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

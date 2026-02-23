@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Fuel Analytics - Twende Transport{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold"><i class="bi bi-graph-up"></i> Fuel Analytics</h2>
+        
+        <select class="form-select w-auto" onchange="window.location.href='?days='+this.value">
+            <option value="7" {% if days == 7 %}selected{% endif %}>Last 7 Days</option>
+            <option value="30" {% if days == 30 %}selected{% endif %}>Last 30 Days</option>
+            <option value="90" {% if days == 90 %}selected{% endif %}>Last 90 Days</option>
+        </select>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h6 class="text-muted">Total Fuel Cost</h6>
+                    <h3 class="fw-bold text-danger">
+                        KES {{ "{:,.2f}".format(total_stats.total_cost if total_stats else 0) }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h6 class="text-muted">Total Quantity</h6>
+                    <h3 class="fw-bold">
+                        {{ "{:,.1f}".format(total_stats.total_quantity if total_stats else 0) }} L
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h6 class="text-muted">Avg Price/Liter</h6>
+                    <h3 class="fw-bold">
+                        KES {{ "{:,.2f}".format((total_stats.total_cost / total_stats.total_quantity) if (total_stats and total_stats.total_quantity > 0) else 0) }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h6 class="text-muted">Total Records</h6>
+                    <h3 class="fw-bold">{{ total_stats.count if total_stats else 0 }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- By Vehicle -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Fuel Consumption by Vehicle</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Vehicle</th>
+                            <th class="text-end">Total Quantity (L)</th>
+                            <th class="text-end">Total Cost</th>
+                            <th class="text-end">Records</th>
+                            <th class="text-end">Avg Cost/L</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for v in vehicle_stats %}
+                        <tr>
+                            <td>{{ v.vehicle_name }}</td>
+                            <td class="text-end">{{ "{:,.1f}".format(v.total_quantity) }}</td>
+                            <td class="text-end">KES {{ "{:,.2f}".format(v.total_cost) }}</td>
+                            <td class="text-end">{{ v.count }}</td>
+                            <td class="text-end">
+                                KES {{ "{:,.2f}".format(v.total_cost / v.total_quantity if v.total_quantity > 0 else 0) }}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted">No data</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

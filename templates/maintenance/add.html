@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Add Maintenance Record - Twende Transport{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <h3 class="fw-bold mb-4">
+        <i class="bi bi-tools text-primary"></i>
+        Add Maintenance Record
+    </h3>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+            <form method="POST" action="{{ url_for('maintenance.add') }}" enctype="multipart/form-data">
+
+                <!-- VEHICLE -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Select Vehicle*</label>
+                    <select name="vehicle_id" class="form-select" required>
+                        <option value="">-- Choose Vehicle --</option>
+                        {% for v in vehicles %}
+                        <option value="{{ v._id }}">{{ v.plate_number }} — {{ v.model }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- TYPE -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Maintenance Type*</label>
+                    <select name="maintenance_type" class="form-select" required>
+                        <option value="">-- Select Type --</option>
+                        <option value="service">Service</option>
+                        <option value="oil_change">Oil Change</option>
+                        <option value="inspection">Inspection</option>
+                        <option value="repair">Repair</option>
+                        <option value="tyres">Tyres</option>
+                        <option value="brakes">Brakes</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+
+                <!-- DATE (FIXED NAME) -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Maintenance Date*</label>
+                    <input type="date" name="scheduled_date" class="form-control" required>
+                </div>
+
+                <!-- COST -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Cost (KES)</label>
+                    <input type="number" name="cost" step="0.01" class="form-control" placeholder="Optional">
+                </div>
+
+                <!-- CURRENT MILEAGE -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Current Odometer (KM)*</label>
+                    <input type="number" name="current_km" class="form-control" required>
+                </div>
+
+                <!-- NEXT SERVICE KM -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Next Service at (KM)*</label>
+                    <input type="number" name="next_km" class="form-control" required>
+                </div>
+
+                <!-- NOTES -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Notes</label>
+                    <textarea name="notes" class="form-control" rows="4" placeholder="Optional"></textarea>
+                </div>
+
+                <!-- RECEIPT UPLOAD -->
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Upload Receipt (Optional)</label>
+                    <input type="file" name="receipt" class="form-control" accept="image/*,application/pdf">
+                </div>
+
+                <!-- BUTTONS -->
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check"></i> Save Record
+                    </button>
+
+                    <a href="{{ url_for('maintenance.index') }}" class="btn btn-secondary">
+                        <i class="bi bi-x"></i> Cancel
+                    </a>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

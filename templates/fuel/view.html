@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Fuel Record Details - Twende Transport{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="fw-bold">
+                    <i class="bi bi-fuel-pump"></i> Fuel Record Details
+                </h2>
+
+                <a href="{{ url_for('fuel.index') }}" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Back
+                </a>
+            </div>
+
+            <div class="card">
+                <div class="card-body p-4">
+
+                    <!-- Header -->
+                    <div class="d-flex justify-content-between mb-4">
+                        <div>
+                            <h4 class="fw-bold mb-1">
+                                {{ vehicle.registration_number if vehicle else 'Unknown Vehicle' }}
+                            </h4>
+                            <div class="text-muted">
+                                {{ fuel_record.date.strftime('%Y-%m-%d %H:%M') if fuel_record.date else 'N/A' }}
+                            </div>
+                        </div>
+
+                        <div class="text-end">
+                            <h5 class="fw-bold text-primary mb-0">
+                                KES {{ "{:,.2f}".format(fuel_record.total_cost or 0) }}
+                            </h5>
+                            <span class="text-muted small">Total Cost</span>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <!-- Record Details -->
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <strong>Vehicle:</strong><br>
+                            <span class="text-muted">
+                                {{ fuel_record.get('vehicle_name', 'N/A') }}
+                            </span>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <strong>Quantity:</strong><br>
+                            <span class="text-muted">{{ fuel_record.quantity }} L</span>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <strong>Cost per Liter:</strong><br>
+                            <span class="text-muted">KES {{ fuel_record.cost_per_liter }}</span>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <strong>Mileage:</strong><br>
+                            <span class="text-muted">{{ fuel_record.mileage|int }} km</span>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <strong>Fuel Station:</strong><br>
+                            <span class="text-muted">{{ fuel_record.station or 'N/A' }}</span>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <strong>Receipt Number:</strong><br>
+                            <span class="text-muted">{{ fuel_record.receipt_number or 'N/A' }}</span>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <!-- Linked Trip -->
+                    {% if trip %}
+                    <div class="card bg-light border-0 p-3 mb-4">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <strong>{{ trip.trip_id or trip._id }}</strong><br>
+                                <span class="text-muted">
+                                    {{ trip.origin or 'N/A' }} → {{ trip.destination or 'N/A' }}
+                                </span>
+                            </div>
+                            <div>
+                                <span class="badge bg-{% if trip.status == 'completed' %}success{% elif trip.status == 'in_progress' %}warning{% else %}secondary{% endif %}">
+                                    {{ trip.status|title }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <p class="text-muted text-center mb-4">No trip linked to this record.</p>
+                    {% endif %}
+
+                    <div class="d-flex justify-content-end mt-4">
+                        <a href="{{ url_for('fuel.index') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> Back to Fuel Records
+                        </a>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

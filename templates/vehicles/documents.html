@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}Vehicle Documents - {{ vehicle.registration_number }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold">
+                <i class="bi bi-folder2-open"></i> Vehicle Documents
+            </h2>
+            <p class="text-muted mb-0">{{ vehicle.make }} {{ vehicle.model }} — {{ vehicle.registration_number }}</p>
+        </div>
+
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#uploadModal">
+            <i class="bi bi-upload"></i> Upload Document
+        </button>
+    </div>
+
+    <!-- DOCUMENT LIST -->
+    <div class="card shadow-sm">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-files"></i> Uploaded Documents</h5>
+        </div>
+
+        <div class="card-body">
+
+            {% if not vehicle.documents or vehicle.documents|length == 0 %}
+                <p class="text-muted text-center py-4">
+                    <i class="bi bi-inbox fs-2"></i><br>
+                    No documents uploaded.
+                </p>
+            {% else %}
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Type</th>
+                            <th>File Name</th>
+                            <th>Uploaded By</th>
+                            <th>Date</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                    {% for doc in vehicle.documents %}
+                        <tr>
+                            <td>
+                                <span class="badge bg-info">{{ doc.type|title }}</span>
+                            </td>
+
+                            <td>{{ doc.filename }}</td>
+
+                            <td>
+                                {% if doc.uploaded_by_name %}
+                                    {{ doc.uploaded_by_name }}
+                                {% elif doc.uploaded_by %}
+                                    {{ doc.uploaded_by|string }}
+                                {% else %}
+                                    Unknown
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if doc.uploaded_at %}
+                                    {{ doc.uploaded_at.strftime('%Y-%m-%d %H:%M') }}
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </td>
+
+                            <td class="text-end">
+
+                                <!-- Download -->
+                                <a href="/{{ doc.filepath }}" target="_blank"
+                                   class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-download"></i>
+                                </a>
+
+                                {% if current_user.role in ['admin', 'manager'] %}
+                                <button class="btn btn-sm btn-outline-danger"
+                                        onclick="deleteDocument('{{ loop.index0 }}')">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                                {% endif %}
+
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+
+                </table>
+            </div>
+
+            {% endif %}
+
+        </div>
+    </div>
+
+</div>
+
+<!-- UPLOAD MODAL -->
+<div class="modal fade" id="uploadModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form class="modal-content" method="POST"
+              action="{{ url_for('vehicles.upload_document', vehicle_id=vehicle._id|string) }}"
+              enctype="multipart/form-data">
+
+            <div class="modal-header">
+                <h5 class="modal-title">Upload Document</h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <div class="mb-3">
+                    <label class="form-label">Document Type*</label>
+                    <select name="document_type" class="form-select" required>
+                        <option value="insurance">Insurance</option>
+                        <option value="logbook">Logbook</option>
+                        <option value="service_report">Service Report</option>
+                        <option value="inspection">Inspection Certificate</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Choose File*</label>
+                    <input type="file" name="document" class="form-control" required>
+                    <small class="text-muted">PDF, images, Word documents, etc.</small>
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-primary" type="submit">
+                    <i class="bi bi-upload"></i> Upload
+                </button>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function deleteDocument(index) {
+    if (!confirm("Delete this document?")) return;
+
+    fetch("{{ url_for('vehicles.delete_document', vehicle_id=vehicle._id|string) }}", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ index })
+    })
+    .then(r => r.json())
+    .then(d => {
+        if (d.success) location.reload();
+        else alert(d.error || "Failed to delete document");
+    });
+}
+</script>
+{% endblock %}

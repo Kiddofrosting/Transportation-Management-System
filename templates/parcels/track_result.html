@@ -1,0 +1,43 @@
+{% if parcel.current_lat and parcel.current_lon %}
+<!-- LEAFLET MAP -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.3/dist/leaflet.js"></script>
+
+<script>
+let lat = {{ parcel.current_lat }};
+let lon = {{ parcel.current_lon }};
+let trackingNumber = "{{ parcel.tracking_number }}";
+
+// Initialize map
+let map = L.map("map").setView([lat, lon], 13);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
+
+let marker = L.marker([lat, lon]).addTo(map);
+
+// Refresh GPS from backend
+function refreshGPS() {
+    fetch(`/api/gps/parcel/${trackingNumber}`)
+        .then(r => r.json())
+        .then(res => {
+
+            if (!res.success || !res.latest) return;
+
+            const loc = res.latest;
+
+            if (!loc.latitude || !loc.longitude)
+                return;
+
+            marker.setLatLng([loc.latitude, loc.longitude]);
+            map.setView([loc.latitude, loc.longitude]);
+
+            // Update timestamp
+            document.getElementById("gps_timestamp").innerText =
+                loc.timestamp || '---';
+        })
+        .catch(err => console.error("GPS fetch error:", err));
+}
+
+// Auto-refresh every 5 sec
+setInterval(refreshGPS, 5000);
+</script>
+{% endif %}

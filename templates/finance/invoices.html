@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}Invoices - Twende Transport{% endblock %}
+{% block content %}
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold">
+            <i class="bi bi-file-text"></i> Invoices
+        </h2>
+
+        {% if current_user.role in ['admin', 'manager'] %}
+        <a href="{{ url_for('finance.create_invoice') }}" class="btn btn-primary">
+            <i class="bi bi-plus"></i> Create Invoice
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- Status Filter Tabs -->
+    <ul class="nav nav-tabs mb-4">
+        <li class="nav-item">
+            <a class="nav-link {% if not status_filter %}active{% endif %}"
+               href="{{ url_for('finance.invoices') }}">
+                All
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link {% if status_filter == 'pending' %}active{% endif %}"
+               href="{{ url_for('finance.invoices', status='pending') }}">
+                Pending
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link {% if status_filter == 'paid' %}active{% endif %}"
+               href="{{ url_for('finance.invoices', status='paid') }}">
+                Paid
+            </a>
+        </li>
+    </ul>
+
+    <!-- Invoices Table -->
+    <div class="card">
+        <div class="card-body">
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Invoice #</th>
+                            <th>Customer</th>
+                            <th>Date</th>
+                            <th>Due Date</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                            <th style="width: 60px;">Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                    {% for invoice in invoices %}
+                        <tr>
+
+                            <!-- Invoice Number -->
+                            <td>
+                                <a href="{{ url_for('finance.view_invoice', invoice_id=invoice['_id']) }}">
+                                    {{ invoice.invoice_number }}
+                                </a>
+                            </td>
+
+                            <!-- Customer Name -->
+                            <td>
+                                {{ invoice.get('customer_name')
+                                    or invoice.get('customer_fullname')
+                                    or 'Customer' }}
+                            </td>
+
+                            <!-- Created At -->
+                            <td>
+                                {% if invoice.created_at %}
+                                    {{ invoice.created_at.strftime('%Y-%m-%d') }}
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </td>
+
+                            <!-- Due Date -->
+                            <td>
+                                {% if invoice.due_date %}
+                                    {{ invoice.due_date.strftime('%Y-%m-%d') }}
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </td>
+
+                            <!-- Total -->
+                            <td>
+                                <strong>KES {{ "{:,.2f}".format(invoice.total or 0) }}</strong>
+                            </td>
+
+                            <!-- Status -->
+                            <td>
+                                <span class="badge bg-{{ 'success' if invoice.status == 'paid' else 'warning' }}">
+                                    {{ invoice.status|title }}
+                                </span>
+                            </td>
+
+                            <!-- Actions -->
+                            <td>
+                                <a href="{{ url_for('finance.view_invoice', invoice_id=invoice['_id']) }}"
+                                   class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                            </td>
+
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">
+                                No invoices found
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    {% if total_pages > 1 %}
+    <nav class="mt-4">
+        <ul class="pagination justify-content-center">
+
+            <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                <a class="page-link"
+                   href="?page={{ page - 1 }}{% if status_filter %}&status={{ status_filter }}{% endif %}">
+                    Previous
+                </a>
+            </li>
+
+            {% for p in range(1, total_pages + 1) %}
+            <li class="page-item {% if p == page %}active{% endif %}">
+                <a class="page-link"
+                   href="?page={{ p }}{% if status_filter %}&status={{ status_filter }}{% endif %}">
+                    {{ p }}
+                </a>
+            </li>
+            {% endfor %}
+
+            <li class="page-item {% if page == total_pages %}disabled{% endif %}">
+                <a class="page-link"
+                   href="?page={{ page + 1 }}{% if status_filter %}&status={{ status_filter }}{% endif %}">
+                    Next
+                </a>
+            </li>
+
+        </ul>
+    </nav>
+    {% endif %}
+
+</div>
+{% endblock %}

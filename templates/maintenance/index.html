@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Maintenance - Twende Transport{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold"><i class="bi bi-tools"></i> Maintenance</h2>
+        <div>
+            <a href="{{ url_for('maintenance.alerts') }}" class="btn btn-outline-warning me-2">
+                <i class="bi bi-bell"></i> Alerts
+            </a>
+            <a href="{{ url_for('maintenance.add') }}" class="btn btn-primary">
+                <i class="bi bi-plus"></i> Schedule Maintenance
+            </a>
+        </div>
+    </div>
+
+    <!-- Status Tabs -->
+    <ul class="nav nav-tabs mb-4">
+        <li class="nav-item">
+            <a class="nav-link {% if not status_filter %}active{% endif %}"
+               href="{{ url_for('maintenance.index') }}">All</a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link {% if status_filter == 'scheduled' %}active{% endif %}"
+               href="{{ url_for('maintenance.index', status='scheduled') }}">Scheduled</a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link {% if status_filter == 'completed' %}active{% endif %}"
+               href="{{ url_for('maintenance.index', status='completed') }}">Completed</a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link {% if status_filter == 'cancelled' %}active{% endif %}"
+               href="{{ url_for('maintenance.index', status='cancelled') }}">Cancelled</a>
+        </li>
+    </ul>
+
+    <!-- Maintenance Records -->
+    <div class="card">
+        <div class="card-body">
+
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Vehicle</th>
+                            <th>Type</th>
+                            <th>Description</th>
+                            <th>Estimated Cost</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for record in maintenance_records %}
+                        <tr>
+                            <!-- DATE -->
+                            <td>
+                                {{ record.scheduled_date.strftime('%Y-%m-%d')
+                                   if record.scheduled_date else 'N/A' }}
+                            </td>
+
+                            <!-- VEHICLE -->
+                            <td>{{ record.get('vehicle_name', 'N/A') }}</td>
+
+                            <!-- TYPE -->
+                            <td>
+                                <span class="badge bg-secondary">
+                                    {{ record.maintenance_type|title }}
+                                </span>
+                            </td>
+
+                            <!-- DESCRIPTION (safe) -->
+                            <td>
+                                {% if record.description %}
+                                    {{ record.description[:50] }}{% if record.description|length > 50 %}...{% endif %}
+                                {% else %}
+                                    <span class="text-muted">No description</span>
+                                {% endif %}
+                            </td>
+
+                            <!-- COST -->
+                            <td>KES {{ record.estimated_cost or 0 }}</td>
+
+                            <!-- STATUS -->
+                            <td>
+                                <span class="badge
+                                    bg-{% if record.status == 'completed' %}success
+                                        {% elif record.status == 'scheduled' %}warning
+                                        {% else %}danger
+                                    {% endif %}">
+                                    {{ record.status|title }}
+                                </span>
+                            </td>
+
+                            <!-- ACTIONS -->
+                            <td>
+                                <a href="{{ url_for('maintenance.view', maintenance_id=record._id) }}"
+                                   class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center text-muted">
+                                No maintenance records found
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+{% endblock %}

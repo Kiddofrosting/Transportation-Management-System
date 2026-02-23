@@ -1,0 +1,270 @@
+{% extends "base.html" %}
+{% block title %}Parcel {{ parcel.tracking_number }} - Twende Transport{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+
+    <!-- PAGE HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold">Parcel Details</h2>
+            <p class="text-muted mb-0">
+                Tracking Number:
+                <strong>{{ parcel.tracking_number }}</strong>
+            </p>
+        </div>
+
+        <span class="
+            badge fs-6
+            bg-{% if parcel.status == 'delivered' %}
+                success
+               {% elif parcel.status == 'in_transit' %}
+                primary
+               {% elif parcel.status == 'picked_up' %}
+                info
+               {% else %}
+                warning
+               {% endif %}
+        ">
+            {{ parcel.status|title|replace('_',' ') }}
+        </span>
+    </div>
+
+    <div class="row">
+
+        <!-- LEFT SIDE -->
+        <div class="col-md-6">
+
+            <!-- Sender Card -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-person"></i> Sender</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Name:</strong> {{ parcel.sender_name }}</p>
+                    <p><strong>Phone:</strong> {{ parcel.sender_phone }}</p>
+                    <p><strong>Origin:</strong> {{ parcel.origin }}</p>
+                </div>
+            </div>
+
+            <!-- Receiver Card -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-person-check"></i> Receiver</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Name:</strong> {{ parcel.receiver_name }}</p>
+                    <p><strong>Phone:</strong> {{ parcel.receiver_phone }}</p>
+                    <p><strong>Address:</strong> {{ parcel.receiver_address }}</p>
+                    <p><strong>Destination:</strong> {{ parcel.destination }}</p>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- RIGHT SIDE -->
+        <div class="col-md-6">
+
+            <!-- Parcel Details -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-box-seam"></i> Parcel Details</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-borderless">
+
+                        <tr>
+                            <td class="text-muted">Description</td>
+                            <td>{{ parcel.description }}</td>
+                        </tr>
+
+                        <tr>
+                            <td class="text-muted">Weight</td>
+                            <td>{{ parcel.weight }} kg</td>
+                        </tr>
+
+                        <tr>
+                            <td class="text-muted">Category</td>
+                            <td><span class="badge bg-secondary">{{ parcel.category|title }}</span></td>
+                        </tr>
+
+                        <tr>
+                            <td class="text-muted">Price</td>
+                            <td><strong>KES {{ parcel.price }}</strong></td>
+                        </tr>
+
+                        <tr>
+                            <td class="text-muted">Payment Status</td>
+                            <td>
+                                <span class="badge bg-{{ 'success' if parcel.payment_status == 'paid' else 'warning' }}">
+                                    {{ parcel.payment_status|title }}
+                                </span>
+                            </td>
+                        </tr>
+
+                        {% if parcel.payment_reference %}
+                        <tr>
+                            <td class="text-muted">Payment Ref</td>
+                            <td>{{ parcel.payment_reference }}</td>
+                        </tr>
+                        {% endif %}
+
+                        {% if parcel.payment_date %}
+                        <tr>
+                            <td class="text-muted">Payment Date</td>
+                            <td>{{ parcel.payment_date }}</td>
+                        </tr>
+                        {% endif %}
+
+                        <tr>
+                            <td class="text-muted">Created At</td>
+                            <td>{{ parcel.created_at }}</td>
+                        </tr>
+
+                        {% if parcel.updated_at %}
+                        <tr>
+                            <td class="text-muted">Last Updated</td>
+                            <td>{{ parcel.updated_at }}</td>
+                        </tr>
+                        {% endif %}
+
+                    </table>
+                </div>
+            </div>
+
+            <!-- Trip Information -->
+            {% if trip %}
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-geo-alt"></i> Trip Information</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Trip ID:</strong>
+                        <a href="{{ url_for('trips.view', trip_id=trip._id) }}">
+                            {{ trip.trip_id }}
+                        </a>
+                    </p>
+                    <p><strong>Route:</strong> {{ trip.origin }} → {{ trip.destination }}</p>
+                    <p>
+                        <strong>Status:</strong>
+                        <span class="badge bg-info">{{ trip.status|title }}</span>
+                    </p>
+                </div>
+            </div>
+            {% else %}
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i>
+                Not yet assigned to a trip
+            </div>
+            {% endif %}
+
+        </div>
+    </div>
+
+
+    <!-- ============================= -->
+    <!--     LIVE GPS MAP SECTION     -->
+    <!-- ============================= -->
+    {% if parcel.current_lat and parcel.current_lon %}
+    <div class="card mt-4">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-geo-alt-fill"></i> Live Location</h5>
+        </div>
+
+        <div class="card-body">
+            <div id="parcel_map" style="height: 350px; border-radius: 8px;"></div>
+
+            <p class="text-muted mt-2 small mb-0">
+                Last GPS Update:
+                <span id="gps_timestamp">
+                    {{ parcel.last_updated or '---' }}
+                </span>
+            </p>
+        </div>
+    </div>
+    {% endif %}
+
+
+    <!-- ADMIN/MANAGER ACTIONS -->
+    {% if current_user.role in ['admin', 'manager'] %}
+    <div class="card mt-4">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-gear"></i> Actions</h5>
+        </div>
+        <div class="card-body">
+            <div class="d-flex flex-wrap gap-2">
+
+                <!-- Update Status -->
+                <button id="btnUpdateStatus"
+                        data-id="{{ parcel._id }}"
+                        class="btn btn-primary">
+                    <i class="bi bi-arrow-repeat"></i> Update Status
+                </button>
+
+                <!-- Assign to Trip -->
+                {% if not trip %}
+                <button id="btnAssignTrip"
+                        data-id="{{ parcel._id }}"
+                        class="btn btn-success">
+                    <i class="bi bi-truck"></i> Assign to Trip
+                </button>
+                {% endif %}
+
+                <!-- Record Payment -->
+                {% if parcel.payment_status != 'paid' %}
+                <button id="btnRecordPayment"
+                        data-id="{{ parcel._id }}"
+                        class="btn btn-warning">
+                    <i class="bi bi-cash"></i> Record Payment
+                </button>
+                {% endif %}
+
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+
+
+{% if parcel.current_lat and parcel.current_lon %}
+<!-- LEAFLET MAP -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.3/dist/leaflet.js"></script>
+
+<script>
+// INITIAL MAP SETUP
+let initLat = {{ parcel.current_lat }};
+let initLon = {{ parcel.current_lon }};
+let trackingNumber = "{{ parcel.tracking_number }}";
+
+let map = L.map("parcel_map").setView([initLat, initLon], 13);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
+
+let marker = L.marker([initLat, initLon]).addTo(map);
+
+
+// AUTO REFRESH GPS EVERY 5 SEC
+function refreshParcelGPS() {
+    fetch(`/api/gps/parcel/${trackingNumber}`)
+        .then(r => r.json())
+        .then(res => {
+            if (!res.success || !res.latest) return;
+
+            let loc = res.latest;
+
+            if (!loc.latitude || !loc.longitude) return;
+
+            marker.setLatLng([loc.latitude, loc.longitude]);
+            map.setView([loc.latitude, loc.longitude]);
+
+            document.getElementById("gps_timestamp").innerText = loc.timestamp || "---";
+        })
+        .catch(err => console.error("GPS refresh error:", err));
+}
+
+setInterval(refreshParcelGPS, 5000);
+</script>
+{% endif %}
+
+{% endblock %}

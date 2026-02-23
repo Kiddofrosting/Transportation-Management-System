@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Track Parcel - Twende Transport{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center py-5">
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-body p-5">
+
+                    <div class="text-center mb-4">
+                        <i class="bi bi-search text-primary" style="font-size: 64px;"></i>
+                        <h3 class="fw-bold mt-3">Track Your Parcel</h3>
+                        <p class="text-muted">Enter your tracking number below</p>
+                    </div>
+
+                    <form method="POST" action="{{ url_for('parcels.track') }}">
+
+                        <!-- INPUT -->
+                        <div class="mb-4">
+                            <input
+                                type="text"
+                                name="tracking_number"
+                                class="form-control form-control-lg text-center"
+                                placeholder="PKG20250101XXXX"
+                                required
+                                autofocus
+                                autocomplete="off"
+                                maxlength="30"
+                                style="text-transform: uppercase;"
+                            >
+                        </div>
+
+                        <!-- SUBMIT -->
+                        <button type="submit" class="btn btn-primary btn-lg w-100">
+                            <i class="bi bi-search"></i> Track Parcel
+                        </button>
+
+                    </form>
+
+                    <!-- HELP TEXT -->
+                    <p class="text-center mt-4 text-muted small">
+                        Example: <strong>PKG20250101A1B2</strong><br>
+                        You received this number when the parcel was registered.
+                    </p>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

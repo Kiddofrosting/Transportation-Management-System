@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Profile - Twende Transport{% endblock %}
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            
+            <!-- Profile Panel -->
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0"><i class="bi bi-person"></i> My Profile</h4>
+                </div>
+
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center"
+                             style="width: 100px; height: 100px; font-size: 48px;">
+                            {{ user.full_name[0] }}
+                        </div>
+                    </div>
+
+                    <form method="POST" action="{{ url_for('auth.profile') }}">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Username</label>
+                                <input type="text" class="form-control" value="{{ user.username }}" disabled>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Email</label>
+                                <input type="email" class="form-control" value="{{ user.email }}" disabled>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Full Name*</label>
+                            <input type="text" name="full_name" class="form-control" value="{{ user.full_name }}" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Phone Number*</label>
+                            <input type="tel" name="phone" class="form-control" value="{{ user.phone }}" required>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Role</label>
+                                <input type="text" class="form-control" value="{{ user.role|title }}" disabled>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Status</label>
+                                <input type="text" class="form-control" value="{{ user.status|title }}" disabled>
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check"></i> Update Profile
+                            </button>
+
+                            <a href="{{ url_for('auth.change_password') }}" class="btn btn-outline-secondary">
+                                <i class="bi bi-key"></i> Change Password
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Account Metadata -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Account Information</h5>
+                </div>
+
+                <div class="card-body">
+                    <table class="table table-borderless">
+                        <tr>
+                            <td class="text-muted">Member Since</td>
+                            <td>{{ user.created_at.strftime('%B %d, %Y') }}</td>
+                        </tr>
+
+                        <tr>
+                            <td class="text-muted">Last Login</td>
+                            <td>
+                                {{ user.last_login.strftime('%B %d, %Y %H:%M') if user.last_login else 'Never' }}
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td class="text-muted">Account ID</td>
+                            <td><code>{{ user._id|string }}</code></td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

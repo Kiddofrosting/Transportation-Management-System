@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Fleet Live Map - Twende Transport{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="fw-bold">Fleet Live Map</h3>
+
+        <div>
+            <div class="btn-group">
+                <button id="refreshBtn" class="btn btn-outline-primary btn-sm">Refresh</button>
+                <button id="toggleFollowBtn" class="btn btn-outline-secondary btn-sm">Follow</button>
+            </div>
+            <span class="ms-3 text-muted" id="lastUpdated">—</span>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body p-0">
+            <div id="map" style="height:600px; width:100%;"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Leaflet (no API key, free) -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.3/dist/leaflet.js"></script>
+
+<script>
+(function(){
+    const MAP_CONTAINER = 'map';
+    const API_ENDPOINT = "{{ url_for('trips.fleet_map') }}"; // uses your fleet API route
+    const REFRESH_MS = 10000; // 10s
+    let map = L.map(MAP_CONTAINER).setView([-1.286389, 36.817223], 11); // default center (Nairobi)
+    let markers = {}; // keyed by trip_id
+    let follow = false;
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    // icon factory (different color if speed > threshold)
+    function createIcon(speed) {
+        const color = (speed && speed > 30) ? 'red' : 'blue';
+        // using a simple divIcon for flexibility
+        return L.divIcon({
+            html: `<div style="background:${color};width:16px;height:16px;border-radius:8px;border:2px solid white"></div>`,
+            className: '',
+            iconSize: [16, 16],
+            iconAnchor: [8, 8]
+        });
+    }
+
+    function formatTS(ts) {
+        try {
+            const d = new Date(ts);
+            return d.toLocaleString();
+        } catch(e) {
+            return ts;
+        }
+    }
+
+    function fetchAndRender() {
+        fetch(API_ENDPOINT)
+            .then(r => r.json())
+            .then(data => {
+                const fleet = data.fleet || [];
+                const now = new Date();
+                document.getElementById('lastUpdated').innerText = 'Updated: ' + now.toLocaleTimeString();
+
+                const seen = new Set();
+
+                fleet.forEach(p => {
+                    const id = p.trip_id || p.trip_code || p.vehicle_id || Math.random().toString(36).slice(2,8);
+                    seen.add(id);
+
+                    const lat = p.lat || p.latitude || null;
+                    const lon = p.lon || p.longitude || null;
+                    const speed = p.speed || 0;
+
+                    if (!lat || !lon) return;
+
+                    // If marker exists, update position and popup; else create
+                    if (markers[id]) {
+                        markers[id].setLatLng([lat, lon]);
+                        markers[id].setIcon(createIcon(speed));
+                        markers[id].getPopup().setContent(buildPopupHtml(p));
+                    } else {
+                        const marker = L.marker([lat, lon], {icon: createIcon(speed)}).addTo(map);
+                        marker.bindPopup(buildPopupHtml(p));
+                        marker.on('click', () => {
+                            marker.openPopup();
+                        });
+                        markers[id] = marker;
+                    }
+                });
+
+                // remove markers that are no longer in feed
+                Object.keys(markers).forEach(k => {
+                    if (!seen.has(k)) {
+                        try {
+                            map.removeLayer(markers[k]);
+                        } catch(e){}
+                        delete markers[k];
+                    }
+                });
+
+                // optionally follow the first marker (if follow toggle on)
+                if (follow) {
+                    const keys = Object.keys(markers);
+                    if (keys.length) {
+                        const m = markers[keys[0]];
+                        map.setView(m.getLatLng(), 14);
+                    }
+                }
+            })
+            .catch(err => {
+                console.error('Fleet API error', err);
+            });
+    }
+
+    function buildPopupHtml(p) {
+        // create simple HTML — show trip code, vehicle, driver, speed, timestamp
+        const trip_code = p.trip_code || 'N/A';
+        const vehicle = p.vehicle_id || 'N/A';
+        const driver = p.driver_id || 'N/A';
+        const ts = p.timestamp ? formatTS(p.timestamp) : '-';
+        const speed = p.speed != null ? (p.speed + ' km/h') : 'N/A';
+
+        let html = `<div style="min-width:200px">`;
+        html += `<div><strong>Trip:</strong> ${trip_code}</div>`;
+        html += `<div><strong>Vehicle:</strong> ${vehicle}</div>`;
+        html += `<div><strong>Driver:</strong> ${driver}</div>`;
+        html += `<div><strong>Speed:</strong> ${speed}</div>`;
+        html += `<div><strong>Time:</strong> ${ts}</div>`;
+        html += `<div class="mt-2"><a target="_blank" href="/trips/${p.trip_id}">Open trip</a></div>`;
+        html += `</div>`;
+        return html;
+    }
+
+    // initial load
+    fetchAndRender();
+    const timer = setInterval(fetchAndRender, REFRESH_MS);
+
+    // buttons
+    document.getElementById('refreshBtn').addEventListener('click', fetchAndRender);
+    const toggleBtn = document.getElementById('toggleFollowBtn');
+    toggleBtn.addEventListener('click', () => {
+        follow = !follow;
+        toggleBtn.innerText = follow ? 'Following' : 'Follow';
+        toggleBtn.classList.toggle('btn-outline-success', follow);
+    });
+
+})();
+</script>
+{% endblock %}

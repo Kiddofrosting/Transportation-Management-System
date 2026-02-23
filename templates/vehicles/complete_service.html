@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Complete Service - {{ vehicle.registration_number }}{% endblock %}
+
+{% block content %}
+<div class="container">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold">
+            <i class="bi bi-tools"></i> Complete Service – {{ vehicle.registration_number }}
+        </h2>
+
+        <a href="{{ url_for('vehicles.view', vehicle_id=vehicle._id|string) }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+    </div>
+
+    <!-- SERVICE SUMMARY -->
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-light">
+            <h5 class="mb-0 fw-bold"><i class="bi bi-info-circle"></i> Service Details</h5>
+        </div>
+        <div class="card-body">
+            <p><strong>Maintenance Type:</strong> {{ maintenance.maintenance_type|title }}</p>
+
+            <p>
+                <strong>Scheduled Date:</strong>
+                {% if maintenance.scheduled_date %}
+                    {{ maintenance.scheduled_date.strftime('%Y-%m-%d') }}
+                {% else %}
+                    N/A
+                {% endif %}
+            </p>
+
+            <p>
+                <strong>Estimated Cost:</strong>
+                KES {{ "{:,.2f}".format(maintenance.estimated_cost or 0) }}
+            </p>
+
+            <p><strong>Description:</strong> {{ maintenance.description or 'No description provided' }}</p>
+        </div>
+    </div>
+
+    <!-- COMPLETE SERVICE FORM -->
+    <div class="card shadow-sm">
+        <div class="card-body">
+
+            <form method="POST"
+                  action="{{ url_for('vehicles.complete_service',
+                                     vehicle_id=vehicle._id|string,
+                                     maintenance_id=maintenance._id|string) }}">
+
+                <div class="row g-3">
+
+                    <!-- ACTUAL COST -->
+                    <div class="col-md-6">
+                        <label class="form-label">Actual Cost (KES)*</label>
+                        <input type="number" name="actual_cost" class="form-control" required min="0" step="0.01">
+                    </div>
+
+                    <!-- NOTES -->
+                    <div class="col-md-12">
+                        <label class="form-label">Completion Notes</label>
+                        <textarea name="notes" class="form-control" rows="3"
+                                  placeholder="Optional notes about completed work..."></textarea>
+                    </div>
+
+                </div>
+
+                <div class="d-flex gap-2 mt-4">
+                    <button class="btn btn-success">
+                        <i class="bi bi-check2-circle"></i> Mark Completed
+                    </button>
+
+                    <a href="{{ url_for('vehicles.view', vehicle_id=vehicle._id|string) }}"
+                       class="btn btn-secondary">
+                        <i class="bi bi-x"></i> Cancel
+                    </a>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>
+{% endblock %}

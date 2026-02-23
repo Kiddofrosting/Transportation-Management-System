@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Maintenance Alerts - Twende Transport{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="fw-bold">
+            <i class="bi bi-exclamation-triangle text-danger"></i>
+            Maintenance Alerts
+        </h3>
+    </div>
+
+    {% if alerts|length == 0 %}
+        <div class="alert alert-info text-center py-4">
+            <i class="bi bi-info-circle"></i>
+            No pending maintenance alerts at the moment.
+        </div>
+    {% endif %}
+
+    <div class="row">
+        {% for alert in alerts %}
+            <div class="col-md-6 mb-4">
+                <div class="card shadow-sm border-danger">
+                    <div class="card-header bg-danger text-white">
+                        <strong><i class="bi bi-tools"></i> {{ alert.alert_type|capitalize }}</strong>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>Vehicle:</strong> {{ alert.vehicle.plate_number }} ({{ alert.vehicle.model }})</p>
+                        <p><strong>Driver:</strong> {{ alert.driver.full_name if alert.driver else "N/A" }}</p>
+
+                        {% if alert.kilometers_remaining is not none %}
+                        <p><strong>KMs Remaining:</strong> {{ alert.kilometers_remaining }}</p>
+                        {% endif %}
+
+                        {% if alert.due_date %}
+                        <p><strong>Due Date:</strong> {{ alert.due_date.strftime('%B %d, %Y') }}</p>
+                        {% endif %}
+
+                        <p class="text-muted small">Generated: {{ alert.created_at.strftime('%B %d, %Y %H:%M') }}</p>
+
+                        <a href="{{ url_for('maintenance.view', maintenance_id=alert._id) }}"
+                            class="btn btn-primary btn-sm mt-2">
+                            <i class="bi bi-eye"></i> View Details
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

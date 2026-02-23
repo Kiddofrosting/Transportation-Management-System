@@ -1,0 +1,192 @@
+<!-- reports/index.html -->
+{% extends "base.html" %}
+{% block title %}Reports - Twende Transport{% endblock %}
+{% block content %}
+<div class="container-fluid">
+    <h2 class="fw-bold mb-4"><i class="bi bi-file-earmark-bar-graph"></i> Reports & Analytics</h2>
+
+    <!-- Report Categories -->
+    <div class="row g-4">
+        <!-- Trips Report -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="icon bg-primary bg-opacity-10 text-primary rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px;">
+                        <i class="bi bi-geo-alt" style="font-size: 40px;"></i>
+                    </div>
+                    <h4 class="fw-bold">Trips Report</h4>
+                    <p class="text-muted">View comprehensive trip statistics, completion rates, and performance metrics</p>
+                    <a href="{{ url_for('reports.trips_report') }}" class="btn btn-primary">
+                        <i class="bi bi-eye"></i> View Report
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Vehicles Report -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="icon bg-success bg-opacity-10 text-success rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px;">
+                        <i class="bi bi-truck" style="font-size: 40px;"></i>
+                    </div>
+                    <h4 class="fw-bold">Vehicles Report</h4>
+                    <p class="text-muted">Fleet utilization, vehicle status, and efficiency analysis</p>
+                    <a href="{{ url_for('reports.vehicles_report') }}" class="btn btn-success">
+                        <i class="bi bi-eye"></i> View Report
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Drivers Report -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="icon bg-warning bg-opacity-10 text-warning rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px;">
+                        <i class="bi bi-person-badge" style="font-size: 40px;"></i>
+                    </div>
+                    <h4 class="fw-bold">Drivers Report</h4>
+                    <p class="text-muted">Driver performance, on-time rates, and incident tracking</p>
+                        <a href="{{ url_for('reports.drivers_report_page') }}" class="btn btn-warning">
+                        <i class="bi bi-eye"></i> View Report
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Financial Report -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="icon bg-info bg-opacity-10 text-info rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px;">
+                        <i class="bi bi-cash-stack" style="font-size: 40px;"></i>
+                    </div>
+                    <h4 class="fw-bold">Financial Report</h4>
+                    <p class="text-muted">Revenue, expenses, profit margins, and financial trends</p>
+                    <a href="{{ url_for('reports.financial_report_page') }}" class="btn btn-info">
+                        <i class="bi bi-eye"></i> View Report
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fuel Report -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="icon bg-danger bg-opacity-10 text-danger rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px;">
+                        <i class="bi bi-fuel-pump" style="font-size: 40px;"></i>
+                    </div>
+                    <h4 class="fw-bold">Fuel Expenses</h4>
+                    <p class="text-muted">Fuel consumption, costs, and efficiency by vehicle</p>
+                    <a href="{{ url_for('finance.fuel_expenses') }}" class="btn btn-danger">
+                        <i class="bi bi-eye"></i> View Report
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Maintenance Report -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="icon bg-secondary bg-opacity-10 text-secondary rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px;">
+                        <i class="bi bi-tools" style="font-size: 40px;"></i>
+                    </div>
+                    <h4 class="fw-bold">Maintenance Expenses</h4>
+                    <p class="text-muted">Maintenance costs, frequency, and vehicle downtime</p>
+                    <a href="{{ url_for('finance.maintenance_expenses') }}" class="btn btn-secondary">
+                        <i class="bi bi-eye"></i> View Report
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export Options -->
+    <!-- Export Options -->
+<div class="card mt-5">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-download"></i> Export Reports</h5>
+    </div>
+    <div class="card-body">
+        <p class="text-muted">Download reports in PDF, CSV, or Excel format</p>
+
+        <div class="row g-3">
+            <div class="col-md-3">
+                <h6>Trips Report</h6>
+                <div class="d-flex flex-column gap-2">
+                    <a href="{{ url_for('reports.export_report', report_type='trips', format='pdf') }}"
+                       class="btn btn-sm btn-outline-danger">
+                        <i class="bi bi-file-pdf"></i> PDF
+                    </a>
+                    <a href="{{ url_for('reports.export_report', report_type='trips', format='csv') }}"
+                       class="btn btn-sm btn-outline-success">
+                        <i class="bi bi-file-csv"></i> CSV
+                    </a>
+                    <a href="{{ url_for('reports.export_report', report_type='trips', format='xlsx') }}"
+                       class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-file-excel"></i> Excel
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <h6>Vehicles Report</h6>
+                <div class="d-flex flex-column gap-2">
+                    <a href="{{ url_for('reports.export_report', report_type='vehicles', format='pdf') }}"
+                       class="btn btn-sm btn-outline-danger">
+                        <i class="bi bi-file-pdf"></i> PDF
+                    </a>
+                    <a href="{{ url_for('reports.export_report', report_type='vehicles', format='csv') }}"
+                       class="btn btn-sm btn-outline-success">
+                        <i class="bi bi-file-csv"></i> CSV
+                    </a>
+                    <a href="{{ url_for('reports.export_report', report_type='vehicles', format='xlsx') }}"
+                       class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-file-excel"></i> Excel
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <h6>Drivers Report</h6>
+                <div class="d-flex flex-column gap-2">
+                    <a href="{{ url_for('reports.export_report', report_type='drivers', format='pdf') }}"
+                       class="btn btn-sm btn-outline-danger">
+                        <i class="bi bi-file-pdf"></i> PDF
+                    </a>
+                    <a href="{{ url_for('reports.export_report', report_type='drivers', format='csv') }}"
+                       class="btn btn-sm btn-outline-success">
+                        <i class="bi bi-file-csv"></i> CSV
+                    </a>
+                    <a href="{{ url_for('reports.export_report', report_type='drivers', format='xlsx') }}"
+                       class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-file-excel"></i> Excel
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <h6>Financial Report</h6>
+                <div class="d-flex flex-column gap-2">
+                    <a href="{{ url_for('reports.export_report', report_type='financial', format='pdf') }}"
+                       class="btn btn-sm btn-outline-danger">
+                        <i class="bi bi-file-pdf"></i> PDF
+                    </a>
+                    <a href="{{ url_for('reports.export_report', report_type='financial', format='csv') }}"
+                       class="btn btn-sm btn-outline-success">
+                        <i class="bi bi-file-csv"></i> CSV
+                    </a>
+                    <a href="{{ url_for('reports.export_report', report_type='financial', format='xlsx') }}"
+                       class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-file-excel"></i> Excel
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+{% endblock %}

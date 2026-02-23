@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Vehicles Report - Twende Transport{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="fw-bold"><i class="bi bi-truck"></i> Vehicles Performance Report</h3>
+
+        <div class="d-flex gap-2">
+            <select class="form-select w-auto" onchange="window.location.href='?days='+this.value">
+                <option value="7" {% if days == 7 %}selected{% endif %}>Last 7 Days</option>
+                <option value="30" {% if days == 30 %}selected{% endif %}>Last 30 Days</option>
+                <option value="90" {% if days == 90 %}selected{% endif %}>Last 90 Days</option>
+            </select>
+
+            <a href="{{ url_for('reports.export_report', report_type='vehicles', format='pdf', days=days) }}"
+               class="btn btn-danger">
+                <i class="bi bi-file-pdf"></i> Export PDF
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h6 class="text-muted">Total Vehicles</h6>
+                    <h3 class="fw-bold">{{ vehicle_stats|length }}</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h6 class="text-muted">Total Distance</h6>
+                    <h3 class="fw-bold">
+                        {{ "{:,.0f}".format(vehicle_stats|sum(attribute='distance_km') or 0) }} km
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h6 class="text-muted">Total Revenue</h6>
+                    <h3 class="fw-bold text-success">
+                        KES {{ "{:,.2f}".format(vehicle_stats|sum(attribute='revenue') or 0) }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h6 class="text-muted">Total Profit</h6>
+                    <h3 class="fw-bold text-primary">
+                        KES {{ "{:,.2f}".format(vehicle_stats|sum(attribute='profit') or 0) }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Vehicles Table -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Vehicle Performance Details</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Registration</th>
+                            <th>Make/Model</th>
+                            <th>Status</th>
+                            <th class="text-end">Trips</th>
+                            <th class="text-end">Distance (km)</th>
+                            <th class="text-end">Fuel (L)</th>
+                            <th class="text-end">Revenue</th>
+                            <th class="text-end">Costs</th>
+                            <th class="text-end">Profit</th>
+                            <th class="text-end">Cost/km</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for v in vehicle_stats %}
+                        <tr>
+                            <td>
+                                <a href="{{ url_for('vehicles.view', vehicle_id=v.vehicle_id) }}">
+                                    {{ v.registration_number }}
+                                </a>
+                            </td>
+                            <td>{{ v.make }} {{ v.model }}</td>
+                            <td>
+                                <span class="badge bg-{{ 'success' if v.status == 'available' else 'warning' }}">
+                                    {{ v.status|title }}
+                                </span>
+                            </td>
+                            <td class="text-end">{{ v.total_trips }}</td>
+                            <td class="text-end">{{ "{:,.0f}".format(v.distance_km) }}</td>
+                            <td class="text-end">{{ "{:,.1f}".format(v.fuel_l) }}</td>
+                            <td class="text-end text-success">KES {{ "{:,.2f}".format(v.revenue) }}</td>
+                            <td class="text-end text-danger">KES {{ "{:,.2f}".format(v.total_cost) }}</td>
+                            <td class="text-end fw-bold {{ 'text-success' if v.profit > 0 else 'text-danger' }}">
+                                KES {{ "{:,.2f}".format(v.profit) }}
+                            </td>
+                            <td class="text-end">KES {{ "{:,.2f}".format(v.cost_per_km) }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="10" class="text-center text-muted py-4">
+                                No vehicle data for selected period
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

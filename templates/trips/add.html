@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Add Trip - Twende Transport{% endblock %}
+{% block content %}
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold"><i class="bi bi-truck"></i> Create New Trip</h2>
+        <a href="{{ url_for('trips.index') }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+
+            <form id="tripForm" method="POST">
+
+                <div class="row g-3">
+
+                    <!-- VEHICLE -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Vehicle</label>
+                        <select name="vehicle_id" class="form-select" required>
+                            <option value="">-- Select Vehicle --</option>
+                            {% for v in vehicles %}
+                                <option value="{{ v._id }}">
+                                    {{ v.registration_number }} - {{ v.make }} {{ v.model }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- DRIVER -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Driver</label>
+                        <select name="driver_id" class="form-select" required>
+                            <option value="">-- Select Driver --</option>
+                            {% for d in drivers %}
+                                {% if d.user_info %}
+                                    <option value="{{ d.user_info._id }}">
+                                        {{ d.user_info.full_name }} ({{ d.license_number }})
+                                    </option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- ORIGIN -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Origin</label>
+                        <input type="text" name="origin" class="form-control" placeholder="Nairobi" required>
+                    </div>
+
+                    <!-- DESTINATION -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Destination</label>
+                        <input type="text" name="destination" class="form-control" placeholder="Mombasa" required>
+                    </div>
+
+                    <!-- DISTANCE -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Distance (km)</label>
+                        <input type="number" name="distance" class="form-control" min="1" required>
+                    </div>
+
+                    <!-- SCHEDULED START -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Scheduled Start</label>
+                        <input type="datetime-local" id="scheduled_start" class="form-control" required>
+                        <input type="hidden" name="scheduled_start" id="scheduled_start_iso">
+                    </div>
+
+                    <!-- SCHEDULED END -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Scheduled End</label>
+                        <input type="datetime-local" id="scheduled_end" class="form-control">
+                        <input type="hidden" name="scheduled_end" id="scheduled_end_iso">
+                    </div>
+
+                    <!-- NOTES -->
+                    <div class="col-md-12">
+                        <label class="form-label fw-semibold">Notes</label>
+                        <textarea name="notes" class="form-control" rows="3" placeholder="Additional trip details..."></textarea>
+                    </div>
+
+                </div>
+
+                <div class="mt-4">
+                    <button class="btn btn-primary w-100">
+                        <i class="bi bi-check-circle"></i> Create Trip
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>
+
+<!-- Convert datetime-local → ISO format -->
+<script>
+document.getElementById("tripForm").addEventListener("submit", function (e) {
+
+    function toISO(dtValue) {
+        if (!dtValue) return "";
+        let dt = new Date(dtValue);
+        return dt.toISOString();  // backend expects ISO-8601
+    }
+
+    const startLocal = document.getElementById("scheduled_start").value;
+    const endLocal = document.getElementById("scheduled_end").value;
+
+    document.getElementById("scheduled_start_iso").value = toISO(startLocal);
+    document.getElementById("scheduled_end_iso").value = endLocal ? toISO(endLocal) : "";
+
+});
+</script>
+{% endblock %}

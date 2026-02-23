@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Fleet Map - Twende Transport{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h3 class="fw-bold"><i class="bi bi-geo-alt"></i> Vehicle Fleet Map</h3>
+      <p class="text-muted mb-0">Live positions of all active trips.</p>
+    </div>
+
+    <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">
+      <i class="bi bi-arrow-left"></i> Back to Dashboard
+    </a>
+  </div>
+
+  <div class="row gx-4">
+
+    <!-- MAIN MAP -->
+    <div class="col-lg-9 mb-4">
+      <div class="card shadow-sm h-100">
+        <div class="card-body p-0">
+          <div id="fleetMap" style="height: 70vh; min-height: 460px;"></div>
+        </div>
+        <div class="card-footer small text-muted">
+          Last update: <span id="lastUpdate">--</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SIDE LIST -->
+    <div class="col-lg-3 mb-4">
+      <div class="card shadow-sm h-100">
+        <div class="card-header">
+          <strong>Active Vehicles</strong>
+        </div>
+
+        <div class="card-body p-2" style="max-height:70vh; overflow:auto;">
+          <input id="filterInput" class="form-control form-control-sm mb-2"
+                 placeholder="Filter by reg / driver / trip..." />
+
+          <ul id="vehicleList" class="list-group list-group-flush"></ul>
+        </div>
+
+        <div class="card-footer small text-muted">
+          Showing all vehicles with recent GPS updates.
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Leaflet libraries -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.3/dist/leaflet.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+  // ===== Map Init =====
+  const map = L.map("fleetMap").setView(
+      [-1.286389, 36.817223], 7 // Nairobi default
+  );
+
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19
+  }).addTo(map);
+
+  const markers = new Map();
+
+  // POPUP TEMPLATE
+  function buildPopup(item) {
+    return `
+      <div>
+        <strong>${item.trip_code || item.trip_id}</strong><br>
+        Vehicle: ${item.vehicle_reg || "-"}<br>
+        Driver: ${item.driver_name || "-"}<br>
+        Speed: ${item.speed || 0} km/h<br>
+        Time: ${new Date(item.timestamp).toLocaleString()}
+      </div>`;
+  }
+
+  // Refresh function
+  async function refreshFleet() {
+    try {
+      const res = await fetch("/api/fleet/gps"); // <-- Must exist in backend
+      const data = await res.json();
+
+      if (!data.success) return;
+
+      // Update timestamp
+      document.getElementById("lastUpdate").innerText =
+          new Date().toLocaleString();
+
+      const list = document.getElementById("vehicleList");
+      list.innerHTML = "";
+
+      const stillActive = new Set();
+
+      data.fleet.forEach(item => {
+        if (!item.lat || !item.lon) return;
+
+        const id = item.trip_id;
+        stillActive.add(id);
+
+        // Update or create marker
+        if (markers.has(id)) {
+          const m = markers.get(id);
+          m.setLatLng([item.lat, item.lon]);
+          m.bindPopup(buildPopup(item));
+        } else {
+          const m = L.marker([item.lat, item.lon]).addTo(map);
+          m.bindPopup(buildPopup(item));
+          markers.set(id, m);
+        }
+
+        // Build list item
+        const li = document.createElement("li");
+        li.className = "list-group-item list-group-item-action";
+        li.innerHTML = `
+            <strong>${item.trip_code}</strong><br>
+            <small>${item.vehicle_reg}</small><br>
+            <span class="text-muted">${new Date(item.timestamp).toLocaleTimeString()}</span>`;
+        li.style.cursor = "pointer";
+
+        li.onclick = () => {
+          map.setView([item.lat, item.lon], 15);
+          markers.get(id).openPopup();
+        };
+
+        list.appendChild(li);
+      });
+
+      // Remove markers no longer in feed
+      markers.forEach((v, id) => {
+        if (!stillActive.has(id)) {
+          map.removeLayer(v);
+          markers.delete(id);
+        }
+      });
+
+      applyFilter();
+
+    } catch (e) {
+      console.error("Fleet refresh error", e);
+    }
+  }
+
+  function applyFilter() {
+    const q = document.getElementById("filterInput").value.toLowerCase();
+    document.querySelectorAll("#vehicleList li").forEach(li => {
+      li.style.display = li.innerText.toLowerCase().includes(q) ? "" : "none";
+    });
+  }
+
+  document.getElementById("filterInput").addEventListener("input", applyFilter);
+
+  // Auto refresh every 5 seconds
+  setInterval(refreshFleet, 5000);
+  refreshFleet();
+
+});
+</script>
+
+{% endblock %}
